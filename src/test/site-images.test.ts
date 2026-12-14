@@ -4,17 +4,28 @@ import { MAX_GALLERY_IMAGES, parseImages } from "@/lib/site";
 import { DEFAULT_IMAGE_URLS, heroImageUrls } from "@/lib/site-images";
 
 describe("hero photo gallery", () => {
-  it("shows only the main combo photo when the owner added no extra photos", () => {
-    expect(heroImageUrls(parseImages({}))).toEqual([DEFAULT_IMAGE_URLS.combo]);
+  it("shows the combo followed by the four collection photos", () => {
+    expect(heroImageUrls(parseImages({}))).toEqual([
+      DEFAULT_IMAGE_URLS.combo,
+      DEFAULT_IMAGE_URLS.vampire,
+      DEFAULT_IMAGE_URLS.moon,
+      DEFAULT_IMAGE_URLS.men,
+      DEFAULT_IMAGE_URLS.women,
+    ]);
   });
 
   it("puts the main photo first, then the owner's extra photos in the order added", () => {
     const images = parseImages({
       combo: "combo-1765675200000.jpg",
+      vampire: "vampire-1765675200000.jpg",
       gallery: ["combo-1765675200001.png", "combo-1765675200002.webp"],
     });
     expect(heroImageUrls(images)).toEqual([
       "/api/site-image/combo-1765675200000.jpg",
+      "/api/site-image/vampire-1765675200000.jpg",
+      DEFAULT_IMAGE_URLS.moon,
+      DEFAULT_IMAGE_URLS.men,
+      DEFAULT_IMAGE_URLS.women,
       "/api/site-image/combo-1765675200001.png",
       "/api/site-image/combo-1765675200002.webp",
     ]);
