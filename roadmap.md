@@ -1,5 +1,7 @@
 # Current work
 
+- Swipeable hero photo gallery with owner-managed extra photos in admin: verified end to end in preview with a temporary test admin (add in admin, swipe on phone, arrows on computer, remove); test photos and access removed.
+
 - Chat buttons are floating right-side logo buttons (verified). WhatsApp automation paused at the owner's request; nothing connected.
 - Collection/products/videos area now on the black background like the logo (golden line texture rejected by owner); videos are small 9:16 cards. Verified on phone and computer in preview.
 

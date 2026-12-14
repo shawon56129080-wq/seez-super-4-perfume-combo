@@ -15,7 +15,11 @@ export const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/webp": "webp",
 };
 
-export type SiteImages = Partial<Record<ImageSlot, string>>;
+/** Extra hero photos the owner adds; they follow the main combo photo in the swipe gallery. */
+export const MAX_GALLERY_IMAGES = 8;
+export const GALLERY_NAME_RE = /^combo-\d{10,16}\.(jpg|png|webp)$/;
+
+export type SiteImages = Partial<Record<ImageSlot, string>> & { gallery?: string[] };
 export type SiteSettings = {
   priceTaka: number;
   images: SiteImages;
@@ -30,7 +34,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   pixelId: "",
 };
 
-/** Keeps only well-formed uploaded file names, one per slot. */
+/** Keeps only well-formed uploaded file names: one per slot, plus the hero gallery list. */
 export function parseImages(value: unknown): SiteImages {
   const images: SiteImages = {};
   if (value === null || typeof value !== "object") return images;
@@ -41,7 +45,22 @@ export function parseImages(value: unknown): SiteImages {
       images[slot] = name;
     }
   }
+  const gallery = parseGallery(record["gallery"]);
+  if (gallery.length > 0) images.gallery = gallery;
   return images;
+}
+
+/** Well-formed, unique gallery file names, capped at MAX_GALLERY_IMAGES. */
+export function parseGallery(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const names: string[] = [];
+  for (const name of value) {
+    if (typeof name === "string" && GALLERY_NAME_RE.test(name) && !names.includes(name)) {
+      names.push(name);
+    }
+    if (names.length === MAX_GALLERY_IMAGES) break;
+  }
+  return names;
 }
 
 export function uploadedImageUrl(name: string): string {

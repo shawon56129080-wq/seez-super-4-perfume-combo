@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { IMAGE_SLOTS, ORDER_STATUSES } from "./site";
+import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES, ORDER_STATUSES } from "./site";
 import { mediaNameSchema, productSchema, settingsSchema } from "./site-content";
 
 export const getAdminData = createServerFn({ method: "GET" })
@@ -108,6 +108,43 @@ export const setSiteImage = createServerFn({ method: "POST" })
     const images = parseImages(row.images);
     if (data.path) images[data.slot] = data.path;
     else delete images[data.slot];
+    const { error } = await context.supabase
+      .from("site_settings")
+      .update({ images, updated_at: new Date().toISOString() })
+      .eq("id", true);
+    if (error) throw new Error("ছবি সেভ হয়নি।");
+    return { ok: true };
+  });
+
+export const setGalleryImage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({ action: z.enum(["add", "remove"]), path: z.string().regex(GALLERY_NAME_RE) })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { data: row, error: readError } = await context.supabase
+      .from("site_settings")
+      .select("images")
+      .eq("id", true)
+      .single();
+    if (readError) throw new Error("ছবি লোড হয়নি।");
+    const { parseImages } = await import("./site");
+    const images = parseImages(row.images);
+    const gallery = (images.gallery ?? []).filter((name) => name !== data.path);
+    if (data.action === "add") {
+      if (gallery.length >= MAX_GALLERY_IMAGES)
+        throw new Error("গ্যালারিতে আর ছবি যোগ করা যাবে না।");
+      gallery.push(data.path);
+    }
+    if (gallery.length > 0) images.gallery = gallery;
+    else delete images.gallery;
     const { error } = await context.supabase
       .from("site_settings")
       .update({ images, updated_at: new Date().toISOString() })

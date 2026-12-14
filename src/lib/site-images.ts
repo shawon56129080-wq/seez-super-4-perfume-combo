@@ -23,3 +23,8 @@ export function resolveImageUrls(images: SiteImages): Record<ImageSlot, string> 
   }
   return urls;
 }
+
+/** Hero photos in swipe order: the main combo photo first, then the owner's gallery photos. */
+export function heroImageUrls(images: SiteImages): string[] {
+  return [resolveImageUrls(images).combo, ...(images.gallery ?? []).map(uploadedImageUrl)];
+}

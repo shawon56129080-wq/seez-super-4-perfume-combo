@@ -22,6 +22,7 @@ import {
   saveSiteSettings,
   updateOrderStatus,
   setSiteImage,
+  setGalleryImage,
   saveProduct,
   saveCategory,
   saveVideo,
@@ -30,6 +31,7 @@ import {
 import {
   IMAGE_EXTENSIONS,
   IMAGE_SLOTS,
+  MAX_GALLERY_IMAGES,
   ORDER_STATUSES,
   ORDER_STATUS_LABELS,
   parseImages,
@@ -37,6 +39,7 @@ import {
 } from "@/lib/site";
 import { parseContent, SLOT_LABELS } from "@/lib/site-content";
 import { resolveImageUrls } from "@/lib/site-images";
+import { uploadedImageUrl } from "@/lib/site";
 import { toBnDigits } from "@/lib/order";
 import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
@@ -409,7 +412,72 @@ function Images({ data }: { data: AdminData }) {
           <ImageEditor key={slot} slot={slot} data={data} />
         ))}
       </div>
+      <GalleryEditor data={data} />
     </Section>
+  );
+}
+function GalleryEditor({ data }: { data: AdminData }) {
+  const call = useServerFn(setGalleryImage);
+  const refresh = useRefresh();
+  const gallery = parseImages(data.settings.images).gallery ?? [];
+  const change = useMutation({
+    mutationFn: async (input: { file: File } | { remove: string }) => {
+      if ("remove" in input) return call({ data: { action: "remove", path: input.remove } });
+      const path = await upload(input.file, "combo");
+      return call({ data: { action: "add", path } });
+    },
+    onSuccess: refresh,
+  });
+  const full = gallery.length >= MAX_GALLERY_IMAGES;
+  return (
+    <div className="mt-6 rounded-xl border border-border bg-background p-4">
+      <h3 className="font-semibold">উপরের অংশের বাড়তি ছবি</h3>
+      <p className="mt-1 text-sm text-muted-foreground">
+        কম্বোর ছবির পরে এগুলো দেখাবে; ক্রেতা সোয়াইপ করে একটির পর একটি দেখবে। সর্বোচ্চ{" "}
+        {toBnDigits(MAX_GALLERY_IMAGES)}টি।
+      </p>
+      {gallery.length > 0 && (
+        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {gallery.map((name, i) => (
+            <li key={name} className="rounded-lg border border-border p-2">
+              <img
+                src={uploadedImageUrl(name)}
+                alt={`বাড়তি ছবি ${toBnDigits(i + 1)}`}
+                width="200"
+                height="250"
+                loading="lazy"
+                className="aspect-[4/5] w-full rounded-md object-cover"
+              />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="mt-2 w-full"
+                disabled={change.isPending}
+                onClick={() => change.mutate({ remove: name })}
+              >
+                সরিয়ে দিন
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4">
+        <Label htmlFor="upload-gallery">বাড়তি ছবি যোগ করুন</Label>
+        <Input
+          id="upload-gallery"
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={change.isPending || full}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file) change.mutate({ file });
+          }}
+        />
+      </div>
+      <Feedback error={change.error} success={change.isSuccess} />
+      {change.isPending && <p role="status">আপলোড হচ্ছে…</p>}
+    </div>
   );
 }
 function ImageEditor({ slot, data }: { slot: ImageSlot; data: AdminData }) {

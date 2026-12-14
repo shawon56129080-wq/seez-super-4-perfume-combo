@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import logoAsset from "@/assets/logo.png.asset.json";
 import { ChatButtons } from "@/components/chat-buttons";
+import { HeroGallery } from "@/components/hero-gallery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +17,7 @@ import { startPixel, trackPurchase } from "@/lib/pixel";
 import { placeOrder } from "@/lib/order.functions";
 import { DEFAULT_PRICE_TAKA } from "@/lib/site";
 import { siteSettingsQuery } from "@/lib/site.functions";
-import { resolveImageUrls } from "@/lib/site-images";
+import { heroImageUrls, resolveImageUrls } from "@/lib/site-images";
 import { adminLandingPath } from "@/lib/site-domains";
 
 const browserAdminLanding = createIsomorphicFn()
@@ -168,13 +169,9 @@ function Index() {
           </div>
 
           <div className="relative">
-            <img
-              src={imageUrls.combo}
+            <HeroGallery
+              urls={heroImageUrls(settings.images)}
               alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
-              width={509}
-              height={684}
-              fetchPriority="high"
-              className="aspect-[4/5] w-full rounded-3xl border border-border object-cover"
             />
             <div className="absolute -top-4 right-4 flex size-20 flex-col items-center justify-center rounded-full bg-brand text-brand-foreground shadow-soft">
               <span className="text-[0.65rem] font-semibold">একসাথে</span>

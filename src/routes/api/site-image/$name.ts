@@ -11,7 +11,8 @@ export const Route = createFileRoute("/api/site-image/$name")({
         if (!parsed.success || !/\.(jpg|png|webp)$/.test(parsed.data))
           return new Response("Not found", { status: 404 });
         const settings = await readSiteSettings();
-        let active = Object.values(settings.images).includes(parsed.data);
+        const { gallery = [], ...slots } = settings.images;
+        let active = Object.values(slots).includes(parsed.data) || gallery.includes(parsed.data);
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         if (!active) {
           const { data } = await supabaseAdmin
