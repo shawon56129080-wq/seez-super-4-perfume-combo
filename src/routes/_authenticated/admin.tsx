@@ -22,6 +22,8 @@ import {
   getAdminData,
   saveSiteSettings,
   updateOrderStatus,
+  updateOrdersStatus,
+  saveCourierKeys,
   sendOrderToCourier,
   setSiteImage,
   setGalleryImage,
@@ -44,6 +46,14 @@ import { resolveImageUrls } from "@/lib/site-images";
 import { uploadedImageUrl } from "@/lib/site";
 import { toBnDigits } from "@/lib/order";
 import { courierTrackingUrl } from "@/lib/courier";
+import {
+  BULK_PICK_SIZES,
+  canSendToCourier,
+  ORDER_KEEP_DAYS,
+  ORDER_STATUS_EDGES,
+  ORDER_STATUS_TONES,
+  pickForCourier,
+} from "@/lib/order-admin";
 import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
 const adminQuery = queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
@@ -220,136 +230,414 @@ function Orders({ data }: { data: AdminData }) {
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
-  const newCount = data.orders.filter((o) => o.status === "new").length;
+  const [selected, setSelected] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [bulkStatus, setBulkStatus] = useState<(typeof ORDER_STATUSES)[number]>("shipped");
+  const orders = data.orders;
+  const picked = selected.filter((id) => orders.some((o) => o.id === id));
+  const chosen = picked.filter((id) => orders.some((o) => o.id === id && canSendToCourier(o)));
+  const callMany = useServerFn(updateOrdersStatus);
+  const changeMany = useMutation({
+    mutationFn: callMany,
+    onSuccess: () => {
+      setSelected([]);
+      return qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  const bulk = useMutation({
+    mutationFn: async (ids: string[]) => {
+      if (!data.courierReady)
+        throw new Error(
+          "Steadfast-এর API কী এখনো যুক্ত হয়নি, তাই অর্ডার পাঠানো যাচ্ছে না। কী যুক্ত করার পর আবার চেষ্টা করুন।",
+        );
+      const failed: { id: string; message: string }[] = [];
+      let sent = 0;
+      // One at a time: each order is claimed on the server before Steadfast is called.
+      for (const id of ids) {
+        try {
+          const result = await book({ data: { id } });
+          if (result.ok) sent += 1;
+          else failed.push({ id, message: result.message });
+        } catch {
+          failed.push({ id, message: "পাঠানো যায়নি। আবার চেষ্টা করুন।" });
+        }
+        setProgress(sent + failed.length);
+      }
+      return { sent, failed };
+    },
+    onMutate: () => setProgress(0),
+    onSuccess: (result) => setSelected(result.failed.map((f) => f.id)),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
+  const busy = send.isPending || bulk.isPending || changeMany.isPending;
+  const newCount = orders.filter((o) => o.status === "new").length;
   return (
     <Section id="orders" title="অর্ডার" subtitle="সর্বশেষ ২০০টি অর্ডার — ক্যাশ অন ডেলিভারি">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm">
-          দেখানো হচ্ছে <strong className="text-brand">{toBnDigits(data.orders.length)}</strong> ·
-          নতুন <strong className="text-brand">{toBnDigits(newCount)}</strong>
+          দেখানো হচ্ছে <strong className="text-brand">{toBnDigits(orders.length)}</strong> · নতুন{" "}
+          <strong className="text-brand">{toBnDigits(newCount)}</strong>
         </p>
         <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey: ["admin"] })}>
           <RefreshCw />
           রিফ্রেশ
         </Button>
       </div>
-      {!data.courierReady && (
-        <p className="mb-5 rounded-lg border border-border p-3 text-sm text-muted-foreground">
-          Steadfast Courier-এর API কী এখনো যুক্ত হয়নি, তাই অর্ডার কুরিয়ারে পাঠানো বন্ধ আছে।
-        </p>
-      )}
-      {!data.orders.length && (
+      <CourierConnect ready={data.courierReady} />
+      <div
+        className="mb-5 space-y-3 rounded-xl border border-border bg-background p-4 text-sm"
+        data-testid="bulk-bar"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground">একসাথে বাছাই:</span>
+          {BULK_PICK_SIZES.map((size) => (
+            <Button
+              key={size}
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={() => setSelected(pickForCourier(orders, size))}
+            >
+              {toBnDigits(size)}টি
+            </Button>
+          ))}
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={busy || !picked.length}
+            onClick={() => setSelected([])}
+          >
+            বাছাই মুছুন
+          </Button>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            disabled={busy || !chosen.length}
+            onClick={() => {
+              if (
+                !data.courierReady ||
+                window.confirm(`বাছাই করা ${chosen.length}টি অর্ডার Steadfast-এ পাঠাবেন?`)
+              )
+                bulk.mutate(chosen);
+            }}
+          >
+            <Truck />
+            {bulk.isPending
+              ? `পাঠানো হচ্ছে… ${toBnDigits(progress)}/${toBnDigits(bulk.variables?.length ?? 0)}`
+              : `বাছাই করা ${toBnDigits(chosen.length)}টি Steadfast-এ পাঠান`}
+          </Button>
+          <span className="text-muted-foreground">
+            বাতিল ও আগে পাঠানো অর্ডার Steadfast-এ যায় না।
+          </span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+          <Label htmlFor="bulk-status">বাছাই করা {toBnDigits(picked.length)}টির অবস্থা</Label>
+          <select
+            id="bulk-status"
+            className={`h-11 rounded-md border px-3 text-sm font-semibold ${ORDER_STATUS_TONES[bulkStatus]}`}
+            value={bulkStatus}
+            disabled={busy}
+            onChange={(e) => {
+              const status = ORDER_STATUSES.find((s) => s === e.target.value);
+              if (status) setBulkStatus(status);
+            }}
+          >
+            {ORDER_STATUSES.map((s) => (
+              <option key={s} value={s} className="bg-background text-foreground">
+                {ORDER_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </select>
+          <Button
+            variant="outline"
+            disabled={busy || !picked.length}
+            onClick={() => changeMany.mutate({ data: { ids: picked, status: bulkStatus } })}
+          >
+            {changeMany.isPending ? "বদলানো হচ্ছে…" : "একসাথে বদলান"}
+          </Button>
+        </div>
+        {changeMany.isError && (
+          <p className="text-destructive" role="alert">
+            অবস্থা বদলানো যায়নি। আবার চেষ্টা করুন।
+          </p>
+        )}
+        {changeMany.isSuccess && (
+          <p className="text-status-delivered" role="status">
+            {toBnDigits(changeMany.data.changed)}টি অর্ডারের অবস্থা বদলানো হয়েছে।
+          </p>
+        )}
+        {bulk.isError && (
+          <p className="text-destructive" role="alert">
+            {bulk.error instanceof Error ? bulk.error.message : "পাঠানো যায়নি।"}
+          </p>
+        )}
+        {bulk.isSuccess && (
+          <div role="status">
+            <p className="text-status-delivered">
+              {toBnDigits(bulk.data.sent)}টি অর্ডার Steadfast-এ পাঠানো হয়েছে।
+            </p>
+            {bulk.data.failed.length > 0 && (
+              <>
+                <p className="mt-1 text-destructive">
+                  {toBnDigits(bulk.data.failed.length)}টি পাঠানো যায়নি (বাছাই করা অবস্থায় রাখা
+                  হয়েছে):
+                </p>
+                <ul className="mt-1 list-disc pl-5 text-destructive">
+                  {bulk.data.failed.map((f) => (
+                    <li key={f.id}>
+                      #{f.id.slice(0, 8)} — {f.message}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      <ul className="mb-5 flex flex-wrap gap-2 text-xs" aria-label="অবস্থার রং">
+        {ORDER_STATUSES.map((s) => (
+          <li key={s} className={`rounded-full border px-3 py-1 ${ORDER_STATUS_TONES[s]}`}>
+            {ORDER_STATUS_LABELS[s]}
+          </li>
+        ))}
+      </ul>
+      <p className="mb-5 text-sm text-muted-foreground">
+        {toBnDigits(ORDER_KEEP_DAYS)} দিনের বেশি পুরোনো অর্ডার প্রতি রাতে নিজে থেকে স্থায়ীভাবে মুছে
+        যায়।
+      </p>
+      {!orders.length && (
         <p className="py-8 text-center text-muted-foreground">
           এখনো অর্ডার আসেনি। অর্ডার হলে এখানে দেখা যাবে।
         </p>
       )}
       <div className="space-y-3">
-        {data.orders.map((o) => (
-          <article key={o.id} className="rounded-xl border border-border bg-background p-4">
-            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-              <div className="min-w-0">
-                <p className="font-semibold">
-                  {o.customer_name}{" "}
-                  <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    #{o.id.slice(0, 8)}
-                  </span>
-                </p>
-                <a className="mt-1 inline-block text-brand" href={`tel:${o.phone}`}>
-                  {o.phone}
-                </a>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                  {o.address}
-                </p>
-                <p className="mt-3 text-sm">
-                  {toBnDigits(o.quantity)} বক্স · ৳{toBnDigits(o.total_taka)} ·{" "}
-                  {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
-                </p>
-              </div>
-              <div>
-                <Label htmlFor={`status-${o.id}`}>অর্ডারের অবস্থা</Label>
-                <select
-                  id={`status-${o.id}`}
-                  className={`${selectClass} mt-2`}
-                  value={o.status}
-                  disabled={change.isPending}
-                  onChange={(e) => {
-                    const status = ORDER_STATUSES.find((s) => s === e.target.value);
-                    if (status) change.mutate({ data: { id: o.id, status } });
-                  }}
-                >
-                  {ORDER_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {ORDER_STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div
-              className="mt-4 border-t border-border pt-4 text-sm"
-              data-testid={`courier-${o.id}`}
+        {orders.map((o) => {
+          const status = ORDER_STATUSES.find((s) => s === o.status) ?? "new";
+          return (
+            <article
+              key={o.id}
+              className={`rounded-xl border border-l-4 border-border bg-background p-4 ${ORDER_STATUS_EDGES[status]}`}
             >
-              {o.courier_consignment_id ? (
-                <p>
-                  <Truck className="mr-2 inline size-4 text-brand" aria-hidden />
-                  Steadfast অর্ডার আইডি:{" "}
-                  <strong className="text-brand">{o.courier_consignment_id}</strong>
-                  {o.courier_tracking_code && (
-                    <>
-                      {" · "}ট্র্যাকিং:{" "}
-                      <a
-                        className="text-brand underline"
-                        href={courierTrackingUrl(o.courier_tracking_code)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {o.courier_tracking_code}
-                      </a>
-                    </>
-                  )}
-                </p>
-              ) : o.status === "cancelled" ? (
-                <p className="text-muted-foreground">বাতিল অর্ডার কুরিয়ারে পাঠানো যায় না।</p>
-              ) : (
-                <>
-                  {o.courier_status === "unconfirmed" && (
-                    <p className="mb-2 text-destructive">
-                      আগের চেষ্টায় Steadfast থেকে স্পষ্ট উত্তর আসেনি। আবার পাঠানোর আগে Steadfast
-                      প্যানেলে দেখে নিন।
-                    </p>
-                  )}
-                  <Button
-                    variant="outline"
-                    disabled={!data.courierReady || send.isPending}
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `${o.customer_name}-এর অর্ডারটি Steadfast-এ পাঠাবেন? ক্যাশ অন ডেলিভারি ৳${o.total_taka}`,
-                        )
-                      )
-                        send.mutate(o.id);
+              <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    {
+                      <input
+                        type="checkbox"
+                        className="mr-3 size-5 align-middle accent-brand"
+                        aria-label={`${o.customer_name}-এর অর্ডার বাছাই করুন`}
+                        checked={selected.includes(o.id)}
+                        disabled={busy}
+                        onChange={(e) =>
+                          setSelected((ids) =>
+                            e.target.checked ? [...ids, o.id] : ids.filter((id) => id !== o.id),
+                          )
+                        }
+                      />
+                    }
+                    {o.customer_name}{" "}
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      #{o.id.slice(0, 8)}
+                    </span>
+                  </p>
+                  <a className="mt-1 inline-block text-brand" href={`tel:${o.phone}`}>
+                    {o.phone}
+                  </a>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                    {o.address}
+                  </p>
+                  <p className="mt-3 text-sm">
+                    {toBnDigits(o.quantity)} বক্স · ৳{toBnDigits(o.total_taka)} ·{" "}
+                    {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
+                  </p>
+                </div>
+                <div>
+                  <Label htmlFor={`status-${o.id}`}>অর্ডারের অবস্থা</Label>
+                  <select
+                    id={`status-${o.id}`}
+                    className={`${selectClass} mt-2 font-semibold ${ORDER_STATUS_TONES[status]}`}
+                    value={o.status}
+                    disabled={change.isPending}
+                    onChange={(e) => {
+                      const status = ORDER_STATUSES.find((s) => s === e.target.value);
+                      if (status) change.mutate({ data: { id: o.id, status } });
                     }}
                   >
-                    <Truck />
-                    {send.isPending && send.variables === o.id
-                      ? "পাঠানো হচ্ছে…"
-                      : "Steadfast-এ পাঠান"}
-                  </Button>
-                  {send.isError && send.variables === o.id && (
-                    <p className="mt-2 text-destructive" role="alert">
-                      {send.error instanceof Error ? send.error.message : "পাঠানো যায়নি।"}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
-          </article>
-        ))}
+                    {ORDER_STATUSES.map((s) => (
+                      <option key={s} value={s} className="bg-background text-foreground">
+                        {ORDER_STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div
+                className="mt-4 border-t border-border pt-4 text-sm"
+                data-testid={`courier-${o.id}`}
+              >
+                {o.courier_consignment_id ? (
+                  <p>
+                    <Truck className="mr-2 inline size-4 text-brand" aria-hidden />
+                    Steadfast অর্ডার আইডি:{" "}
+                    <strong className="text-brand">{o.courier_consignment_id}</strong>
+                    {o.courier_tracking_code && (
+                      <>
+                        {" · "}ট্র্যাকিং:{" "}
+                        <a
+                          className="text-brand underline"
+                          href={courierTrackingUrl(o.courier_tracking_code)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {o.courier_tracking_code}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                ) : o.status === "cancelled" ? (
+                  <p className="text-muted-foreground">বাতিল অর্ডার কুরিয়ারে পাঠানো যায় না।</p>
+                ) : (
+                  <>
+                    {o.courier_status === "unconfirmed" && (
+                      <p className="mb-2 text-destructive">
+                        আগের চেষ্টায় Steadfast থেকে স্পষ্ট উত্তর আসেনি। আবার পাঠানোর আগে Steadfast
+                        প্যানেলে দেখে নিন।
+                      </p>
+                    )}
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => {
+                        if (
+                          !data.courierReady ||
+                          window.confirm(
+                            `${o.customer_name}-এর অর্ডারটি Steadfast-এ পাঠাবেন? ক্যাশ অন ডেলিভারি ৳${o.total_taka}`,
+                          )
+                        )
+                          send.mutate(o.id);
+                      }}
+                    >
+                      <Truck />
+                      {send.isPending && send.variables === o.id
+                        ? "পাঠানো হচ্ছে…"
+                        : "Steadfast-এ পাঠান"}
+                    </Button>
+                    {send.isError && send.variables === o.id && (
+                      <p className="mt-2 text-destructive" role="alert">
+                        {send.error instanceof Error ? send.error.message : "পাঠানো যায়নি।"}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </article>
+          );
+        })}
       </div>
       <Feedback error={change.error} success={change.isSuccess} />
     </Section>
   );
 }
+function CourierConnect({ ready }: { ready: boolean }) {
+  const qc = useQueryClient();
+  const call = useServerFn(saveCourierKeys);
+  const [open, setOpen] = useState(!ready);
+  const [apiKey, setApiKey] = useState("");
+  const [secretKey, setSecretKey] = useState("");
+  const save = useMutation({
+    mutationFn: async () => {
+      const result = await call({ data: { apiKey: apiKey.trim(), secretKey: secretKey.trim() } });
+      if (!result.ok) throw new Error(result.message);
+      return result;
+    },
+    onSuccess: () => {
+      setApiKey("");
+      setSecretKey("");
+      setOpen(false);
+      return qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  return (
+    <div
+      className="mb-5 rounded-xl border border-border bg-background p-4 text-sm"
+      data-testid="courier-connect"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p
+          className={
+            ready ? "font-semibold text-status-delivered" : "font-semibold text-status-new"
+          }
+        >
+          <Truck className="mr-2 inline size-4" aria-hidden />
+          {ready ? "Steadfast Courier যুক্ত আছে" : "Steadfast Courier এখনো যুক্ত হয়নি"}
+        </p>
+        {ready && (
+          <Button variant="outline" size="sm" onClick={() => setOpen((v) => !v)}>
+            {open ? "বন্ধ করুন" : "কী বদলান"}
+          </Button>
+        )}
+      </div>
+      {open && (
+        <form
+          className="mt-4 space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>steadfast.com.bd-এ আপনার মার্চেন্ট অ্যাকাউন্টে লগইন করুন।</li>
+            <li>মেনু থেকে “API” অংশে যান।</li>
+            <li>সেখানকার API Key ও Secret Key কপি করে নিচে বসান।</li>
+            <li>“Steadfast-এর সাথে যুক্ত করুন” চাপুন—কী ঠিক থাকলে সাথে সাথে যুক্ত হবে।</li>
+          </ol>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="steadfast-api-key">API Key</Label>
+              <Input
+                id="steadfast-api-key"
+                type="password"
+                autoComplete="off"
+                required
+                minLength={8}
+                maxLength={200}
+                value={apiKey}
+                onChange={(e) => setApiKey(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="steadfast-secret-key">Secret Key</Label>
+              <Input
+                id="steadfast-secret-key"
+                type="password"
+                autoComplete="off"
+                required
+                minLength={8}
+                maxLength={200}
+                value={secretKey}
+                onChange={(e) => setSecretKey(e.target.value)}
+              />
+            </div>
+          </div>
+          <Button type="submit" disabled={save.isPending}>
+            {save.isPending ? "যাচাই করা হচ্ছে…" : "Steadfast-এর সাথে যুক্ত করুন"}
+          </Button>
+          {save.isError && (
+            <p className="text-destructive" role="alert">
+              {save.error instanceof Error ? save.error.message : "যুক্ত করা যায়নি।"}
+            </p>
+          )}
+        </form>
+      )}
+      {save.isSuccess && !open && (
+        <p className="mt-2 text-status-delivered" role="status">
+          Steadfast যুক্ত হয়েছে। এখন অর্ডার পাঠাতে পারবেন।
+        </p>
+      )}
+    </div>
+  );
+}
+
 function SettingsForm({ data }: { data: AdminData }) {
   const [price, setPrice] = useState(data.settings.price_taka);
   const [content, setContent] = useState(parseContent(data.settings.content));

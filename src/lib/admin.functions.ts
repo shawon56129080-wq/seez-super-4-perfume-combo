@@ -40,7 +40,7 @@ export const getAdminData = createServerFn({ method: "GET" })
       products: products.data,
       categories: categories.data,
       videos: videos.data,
-      courierReady: (await import("./courier.server")).courierConfigured(),
+      courierReady: await (await import("./courier.server")).courierConfigured(),
     };
   });
 
@@ -61,6 +61,65 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error("অর্ডার আপডেট হয়নি।");
     return { ok: true };
+  });
+
+export const updateOrdersStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({ ids: z.array(z.string().uuid()).min(1).max(200), status: z.enum(ORDER_STATUSES) })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { data: rows, error } = await context.supabase
+      .from("orders")
+      .update({ status: data.status })
+      .in("id", data.ids)
+      .select("id");
+    if (error) throw new Error("অর্ডার আপডেট হয়নি।");
+    return { ok: true, changed: rows.length };
+  });
+
+const courierKeySchema = z.string().trim().min(8).max(200).regex(/^\S+$/);
+
+export const saveCourierKeys = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z.object({ apiKey: courierKeySchema, secretKey: courierKeySchema }).parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { checkSteadfastKeys } = await import("./courier.server");
+    const check = await checkSteadfastKeys(data);
+    if (check === "refused")
+      return {
+        ok: false as const,
+        message:
+          "Steadfast এই কী গ্রহণ করেনি। API Key ও Secret Key ঠিকভাবে কপি হয়েছে কি না দেখে আবার দিন।",
+      };
+    if (check === "unknown")
+      return {
+        ok: false as const,
+        message: "Steadfast-এর সাথে এখন যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।",
+      };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("courier_settings").upsert({
+      id: true,
+      api_key: data.apiKey,
+      secret_key: data.secretKey,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) throw new Error("কী সেভ হয়নি। আবার চেষ্টা করুন।");
+    return { ok: true as const };
   });
 
 export const saveSiteSettings = createServerFn({ method: "POST" })
@@ -231,8 +290,12 @@ export const sendOrderToCourier = createServerFn({ method: "POST" })
     });
     if (!allowed) throw new Error("অনুমতি নেই।");
     const { bookSteadfastParcel, courierConfigured } = await import("./courier.server");
-    if (!courierConfigured())
-      return { ok: false as const, message: "Steadfast-এর API কী এখনো যুক্ত করা হয়নি।" };
+    if (!(await courierConfigured()))
+      return {
+        ok: false as const,
+        message:
+          "Steadfast-এর API কী এখনো যুক্ত হয়নি, তাই অর্ডার পাঠানো যাচ্ছে না। কী যুক্ত করার পর আবার চেষ্টা করুন।",
+      };
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Claim the order first so two clicks can never book two parcels for it.

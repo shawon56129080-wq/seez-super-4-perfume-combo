@@ -43,6 +43,13 @@
       "when": 1797222296986,
       "tag": "0005_add_order_courier_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797223015426,
+      "tag": "0006_courier_settings_and_cron",
+      "breakpoints": true
     }
   ]
 }

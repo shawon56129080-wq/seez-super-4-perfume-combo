@@ -49,3 +49,5 @@ use the editor.
 - Resolve hero slides with site-images.ts: reuse the combo and four collection slots before extra uploads, so replacement photos stay synchronized without duplicated files.
 
 - Courier booking lives in `courier.ts` (pure parcel/response rules) and `courier.server.ts` (Steadfast call with project secrets). `sendOrderToCourier` claims the order with the admin client before calling out, so one order never books two parcels; courier columns are never writable by signed-in clients.
+- Admin order list rules (courier eligibility, bulk picks, age cut-off, status colours) live in `order-admin.ts`; bulk courier sends loop the single-order `sendOrderToCourier` so every parcel keeps its server-side claim. Orders older than the owner's keep period are deleted by a nightly SQL-only database job, at the owner's explicit request.
+- Courier keys entered in admin live in `courier_settings`, a server-only table with no client policies; they are verified with Steadfast before saving and never returned to the browser. Project secrets are only a fallback.

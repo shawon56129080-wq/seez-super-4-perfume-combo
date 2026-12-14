@@ -37,6 +37,11 @@
   --color-whatsapp: var(--whatsapp);
   --color-messenger: var(--messenger);
   --color-chat-foreground: var(--chat-foreground);
+  --color-status-new: var(--status-new);
+  --color-status-confirmed: var(--status-confirmed);
+  --color-status-shipped: var(--status-shipped);
+  --color-status-delivered: var(--status-delivered);
+  --color-status-cancelled: var(--status-cancelled);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --shadow-soft: 0 24px 60px -30px color-mix(in oklab, var(--ink) 35%, transparent);
@@ -123,6 +128,11 @@
   --whatsapp: oklch(0.77 0.2 150);
   --messenger: oklch(0.56 0.24 262);
   --chat-foreground: oklch(1 0 0);
+  --status-new: oklch(0.86 0.17 95);
+  --status-confirmed: oklch(0.72 0.15 245);
+  --status-shipped: oklch(0.75 0.16 55);
+  --status-delivered: oklch(0.76 0.19 150);
+  --status-cancelled: oklch(0.68 0.2 25);
 }
 
 .dark {

@@ -1,5 +1,7 @@
 # Current work
 
+- Admin orders: Steadfast keys can be entered in the panel (verified with Steadfast before saving), bulk select 10/20/30, bulk send and bulk status change, colour per status, nightly permanent deletion of orders older than 3 days. Verified in preview with a temporary test admin and test orders (removed). Real keys and a real booking still wait on the owner; changes need publishing to reach the admin address.
+
 - Steadfast Courier in admin orders: send button, stored Steadfast order ID and tracking code. Waits on the owner's Steadfast API Key and Secret Key (STEADFAST_API_KEY, STEADFAST_SECRET_KEY); a real booking has not been made.
 
 - Four collection photos now reused as hero slides after the combo photo; tests passed and desktop/mobile checks verified all four loaded images, arrows, dots and Order Now.

@@ -47,3 +47,10 @@ export function parseCourierBooking(body: unknown): CourierBooking | null {
 export function courierTrackingUrl(trackingCode: string): string {
   return `https://steadfast.com.bd/t/${encodeURIComponent(trackingCode)}`;
 }
+
+/** Steadfast's balance answer; only a working key pair gets one. */
+export function isBalanceAnswer(body: unknown): boolean {
+  if (typeof body !== "object" || body === null) return false;
+  const record = body as Record<string, unknown>;
+  return Number(record["status"]) === 200 && "current_balance" in record;
+}

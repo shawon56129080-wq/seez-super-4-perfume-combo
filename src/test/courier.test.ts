@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCourierParcel, courierInvoice, parseCourierBooking } from "@/lib/courier";
+import {
+  buildCourierParcel,
+  courierInvoice,
+  isBalanceAnswer,
+  parseCourierBooking,
+} from "@/lib/courier";
 
 const order = {
   id: "3f2a9c1e-0000-4000-8000-000000000000",
@@ -30,5 +35,11 @@ describe("Steadfast courier booking", () => {
     expect(parseCourierBooking({ status: 400, errors: { invoice: ["taken"] } })).toBeNull();
     expect(parseCourierBooking({ status: 200, message: "ok" })).toBeNull();
     expect(parseCourierBooking("Unauthorized")).toBeNull();
+  });
+
+  it("accepts keys only when Steadfast answers with the account balance", () => {
+    expect(isBalanceAnswer({ status: 200, current_balance: 0 })).toBe(true);
+    expect(isBalanceAnswer({ status: 401, message: "Unauthorized" })).toBe(false);
+    expect(isBalanceAnswer(null)).toBe(false);
   });
 });

@@ -46,6 +46,28 @@ export type Database = {
         }
         Relationships: []
       }
+      courier_settings: {
+        Row: {
+          api_key: string
+          id: boolean
+          secret_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_key: string
+          id?: boolean
+          secret_key: string
+          updated_at?: string
+        }
+        Update: {
+          api_key?: string
+          id?: boolean
+          secret_key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: string
