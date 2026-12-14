@@ -1,5 +1,7 @@
 # Current work
 
+- WhatsApp contact button verified on desktop/mobile in preview: opens the owner's wa.me destination in a new tab (external service stubbed; no message sent). Messenger button waits on the owner's Facebook/Messenger link. Hostinger deployment remains separate and unverified.
+
 - Separate website and admin addresses prepared: exact admin hostname root redirects to the existing protected admin flow; storefront links use seezperfume.shop. All 18 tests passed; preview browser checks confirmed the order form, signed-out admin guard and return link. Live custom-domain behavior waits on publication.
 - Confirmed hosting split: storefront stays on Hostinger at seezperfume.shop; admin stays on Lovable at admin.seezperfume.shop. Do not move root-domain DNS to Lovable. Repairing the external storefront and its shared order/content connection waits on the Hostinger Website Dashboard screenshot to identify deployment type and available configuration. Admin-domain changes still require publication.
 

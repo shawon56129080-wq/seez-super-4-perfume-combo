@@ -31,6 +31,8 @@ use the editor.
 
 ## Project rules
 
+- Customer chat buttons are ordinary external links, not messaging integrations; use owner-provided destinations and never invent a contact address.
+
 - Order total calculation, phone validation and the order form schema live in `src/lib/order.ts`; the current combo price comes from `site_settings` and both UI and server use it. The server must fail closed if price lookup fails, preserving historical order totals.
 - Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
 - The page is a single Bengali landing page for ad traffic: keep it one route, mobile-first, with the order form on the page.

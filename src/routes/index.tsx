@@ -351,6 +351,16 @@ function Index() {
           <Link to="/admin" className="mt-5 inline-block text-xs text-muted-foreground">
             অ্যাডমিন প্যানেল
           </Link>
+          <div className="mt-6 flex justify-center">
+            <a
+              href="https://wa.me/8801892753543"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-11 items-center justify-center rounded-full border border-brand px-6 py-3 text-sm font-semibold text-brand transition-colors hover:bg-brand hover:text-brand-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+            >
+              WhatsApp-এ মেসেজ করুন
+            </a>
+          </div>
         </footer>
       </div>
     </div>
