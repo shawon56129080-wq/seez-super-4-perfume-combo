@@ -12,6 +12,7 @@ import {
   ExternalLink,
   ShoppingBag,
   Truck,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,7 @@ import {
   saveSiteSettings,
   updateOrderStatus,
   updateOrdersStatus,
+  editOrder,
   saveCourierKeys,
   sendOrderToCourier,
   setSiteImage,
@@ -44,7 +46,7 @@ import {
 import { parseContent, SLOT_LABELS } from "@/lib/site-content";
 import { resolveImageUrls } from "@/lib/site-images";
 import { uploadedImageUrl } from "@/lib/site";
-import { toBnDigits } from "@/lib/order";
+import { MAX_ORDER_TOTAL, normalizePhone, toBnDigits } from "@/lib/order";
 import { courierTrackingUrl } from "@/lib/courier";
 import {
   BULK_PICK_SIZES,
@@ -450,6 +452,9 @@ function Orders({ data }: { data: AdminData }) {
                     {toBnDigits(o.quantity)} বক্স · ৳{toBnDigits(o.total_taka)} ·{" "}
                     {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
                   </p>
+                  {!o.courier_consignment_id && o.courier_status !== "sending" && (
+                    <OrderEdit order={o} />
+                  )}
                 </div>
                 <div>
                   <Label htmlFor={`status-${o.id}`}>অর্ডারের অবস্থা</Label>
@@ -542,6 +547,138 @@ function Orders({ data }: { data: AdminData }) {
     </Section>
   );
 }
+function OrderEdit({
+  order,
+}: {
+  order: { id: string; customer_name: string; phone: string; address: string; total_taka: number };
+}) {
+  const qc = useQueryClient();
+  const call = useServerFn(editOrder);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState(order.customer_name);
+  const [phone, setPhone] = useState(order.phone);
+  const [address, setAddress] = useState(order.address);
+  const [total, setTotal] = useState(String(order.total_taka));
+  const save = useMutation({
+    mutationFn: async () => {
+      if (normalizePhone(phone) === null) throw new Error("সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।");
+      const totalTaka = Number(total);
+      if (!Number.isInteger(totalTaka) || totalTaka < 0 || totalTaka > MAX_ORDER_TOTAL)
+        throw new Error("টাকার পরিমাণ সঠিকভাবে লিখুন।");
+      const result = await call({ data: { id: order.id, name, phone, address, totalTaka } });
+      if (!result.ok) throw new Error(result.message);
+      return result;
+    },
+    onSuccess: () => {
+      setOpen(false);
+      return qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  if (!open)
+    return (
+      <Button
+        variant="outline"
+        size="sm"
+        className="mt-3"
+        onClick={() => {
+          setName(order.customer_name);
+          setPhone(order.phone);
+          setAddress(order.address);
+          setTotal(String(order.total_taka));
+          save.reset();
+          setOpen(true);
+        }}
+      >
+        <Pencil />
+        তথ্য বদলান
+      </Button>
+    );
+  const field = `edit-${order.id}`;
+  return (
+    <form
+      className="mt-4 space-y-3 rounded-lg border border-border p-4 text-sm"
+      data-testid={field}
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${field}-name`}>নাম</Label>
+          <Input
+            id={`${field}-name`}
+            required
+            minLength={2}
+            maxLength={80}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${field}-phone`}>মোবাইল নম্বর</Label>
+          <Input
+            id={`${field}-phone`}
+            type="tel"
+            inputMode="tel"
+            required
+            maxLength={25}
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+          />
+        </div>
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor={`${field}-address`}>ঠিকানা</Label>
+        <Textarea
+          id={`${field}-address`}
+          required
+          minLength={8}
+          maxLength={300}
+          rows={3}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+        />
+      </div>
+      <div className="space-y-2 sm:max-w-48">
+        <Label htmlFor={`${field}-total`}>মোট টাকা (৳)</Label>
+        <Input
+          id={`${field}-total`}
+          type="number"
+          inputMode="numeric"
+          required
+          min={0}
+          max={MAX_ORDER_TOTAL}
+          step={1}
+          value={total}
+          onChange={(e) => setTotal(e.target.value)}
+        />
+      </div>
+      <p className="text-muted-foreground">
+        Steadfast-এ পাঠালে এই টাকাই ক্যাশ অন ডেলিভারি হিসেবে যাবে।
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" disabled={save.isPending}>
+          {save.isPending ? "সেভ হচ্ছে…" : "সেভ করুন"}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={save.isPending}
+          onClick={() => setOpen(false)}
+        >
+          বাতিল
+        </Button>
+      </div>
+      {save.isError && (
+        <p className="text-destructive" role="alert">
+          {save.error instanceof Error ? save.error.message : "সেভ হয়নি।"}
+        </p>
+      )}
+    </form>
+  );
+}
+
 function CourierConnect({ ready }: { ready: boolean }) {
   const qc = useQueryClient();
   const call = useServerFn(saveCourierKeys);

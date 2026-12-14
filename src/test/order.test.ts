@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizePhone, orderTotal } from "@/lib/order";
+import { normalizePhone, orderEditSchema, orderTotal } from "@/lib/order";
 import { DEFAULT_PRICE_TAKA, parseImages } from "@/lib/site";
 
 describe("order rules", () => {
@@ -30,5 +30,25 @@ describe("order rules", () => {
     expect(normalizePhone("০১৭১২৩৪৫৬৭৮")).toBe("01712345678");
     expect(normalizePhone("0171234567")).toBeNull();
     expect(normalizePhone("02123456789")).toBeNull();
+  });
+});
+
+describe("owner order corrections", () => {
+  const edit = {
+    id: "3f2a9c1e-0000-4000-8000-000000000000",
+    name: "রহিম",
+    phone: "+880 1712-345678",
+    address: "বাড়ি ১২, ধানমন্ডি, ঢাকা",
+    totalTaka: 750,
+  };
+  it("stores the corrected phone as 01XXXXXXXXX and keeps the owner's amount", () => {
+    const parsed = orderEditSchema.parse(edit);
+    expect(parsed.phone).toBe("01712345678");
+    expect(parsed.totalTaka).toBe(750);
+  });
+  it("rejects a wrong phone number, a negative amount and a too-short address", () => {
+    expect(orderEditSchema.safeParse({ ...edit, phone: "12345" }).success).toBe(false);
+    expect(orderEditSchema.safeParse({ ...edit, totalTaka: -1 }).success).toBe(false);
+    expect(orderEditSchema.safeParse({ ...edit, address: "ঢাকা" }).success).toBe(false);
   });
 });

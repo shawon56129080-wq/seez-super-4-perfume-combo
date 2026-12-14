@@ -34,3 +34,25 @@ export const orderSchema = z.object({
 });
 
 export type OrderInput = z.infer<typeof orderSchema>;
+
+export const MAX_ORDER_TOTAL = 100000;
+
+/** What the owner may correct on an order from the admin panel; the phone is stored as 01XXXXXXXXX. */
+export const orderEditSchema = z.object({
+  id: z.string().uuid(),
+  name: orderSchema.shape.name,
+  phone: z
+    .string()
+    .trim()
+    .max(25)
+    .transform((value, ctx) => {
+      const phone = normalizePhone(value);
+      if (phone === null) {
+        ctx.addIssue({ code: "custom", message: "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন" });
+        return z.NEVER;
+      }
+      return phone;
+    }),
+  address: orderSchema.shape.address,
+  totalTaka: z.number().int().min(0).max(MAX_ORDER_TOTAL),
+});

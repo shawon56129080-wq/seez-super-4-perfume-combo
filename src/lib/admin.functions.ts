@@ -3,6 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES, ORDER_STATUSES } from "./site";
+import { orderEditSchema } from "./order";
 import { mediaNameSchema, productSchema, settingsSchema } from "./site-content";
 
 export const getAdminData = createServerFn({ method: "GET" })
@@ -119,6 +120,40 @@ export const saveCourierKeys = createServerFn({ method: "POST" })
       updated_at: new Date().toISOString(),
     });
     if (error) throw new Error("কী সেভ হয়নি। আবার চেষ্টা করুন।");
+    return { ok: true as const };
+  });
+
+export const editOrder = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => orderEditSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Only before the parcel is booked: Steadfast keeps the details it was sent.
+    const { data: row, error } = await supabaseAdmin
+      .from("orders")
+      .update({
+        customer_name: data.name,
+        phone: data.phone,
+        address: data.address,
+        total_taka: data.totalTaka,
+      })
+      .eq("id", data.id)
+      .is("courier_consignment_id", null)
+      .or("courier_status.is.null,courier_status.eq.unconfirmed")
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("অর্ডারের তথ্য সেভ হয়নি।");
+    if (!row)
+      return {
+        ok: false as const,
+        message:
+          "এই অর্ডারটি কুরিয়ারে পাঠানো হয়েছে বা পাঠানো চলছে, তাই এখানে বদলানো যাবে না। Steadfast প্যানেলে বদলান।",
+      };
     return { ok: true as const };
   });
 
