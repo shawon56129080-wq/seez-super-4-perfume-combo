@@ -36,6 +36,13 @@
       "when": 1797214249499,
       "tag": "0004_restrict_selected_admin_security",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797222296986,
+      "tag": "0005_add_order_courier_fields",
+      "breakpoints": true
     }
   ]
 }

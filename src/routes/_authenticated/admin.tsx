@@ -11,6 +11,7 @@ import {
   RefreshCw,
   ExternalLink,
   ShoppingBag,
+  Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ import {
   getAdminData,
   saveSiteSettings,
   updateOrderStatus,
+  sendOrderToCourier,
   setSiteImage,
   setGalleryImage,
   saveProduct,
@@ -41,6 +43,7 @@ import { parseContent, SLOT_LABELS } from "@/lib/site-content";
 import { resolveImageUrls } from "@/lib/site-images";
 import { uploadedImageUrl } from "@/lib/site";
 import { toBnDigits } from "@/lib/order";
+import { courierTrackingUrl } from "@/lib/courier";
 import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
 const adminQuery = queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
@@ -208,6 +211,15 @@ function Orders({ data }: { data: AdminData }) {
     mutationFn: call,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
+  const book = useServerFn(sendOrderToCourier);
+  const send = useMutation({
+    mutationFn: async (id: string) => {
+      const result = await book({ data: { id } });
+      if (!result.ok) throw new Error(result.message);
+      return result;
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
+  });
   const newCount = data.orders.filter((o) => o.status === "new").length;
   return (
     <Section id="orders" title="অর্ডার" subtitle="সর্বশেষ ২০০টি অর্ডার — ক্যাশ অন ডেলিভারি">
@@ -221,6 +233,11 @@ function Orders({ data }: { data: AdminData }) {
           রিফ্রেশ
         </Button>
       </div>
+      {!data.courierReady && (
+        <p className="mb-5 rounded-lg border border-border p-3 text-sm text-muted-foreground">
+          Steadfast Courier-এর API কী এখনো যুক্ত হয়নি, তাই অর্ডার কুরিয়ারে পাঠানো বন্ধ আছে।
+        </p>
+      )}
       {!data.orders.length && (
         <p className="py-8 text-center text-muted-foreground">
           এখনো অর্ডার আসেনি। অর্ডার হলে এখানে দেখা যাবে।
@@ -267,6 +284,64 @@ function Orders({ data }: { data: AdminData }) {
                   ))}
                 </select>
               </div>
+            </div>
+            <div
+              className="mt-4 border-t border-border pt-4 text-sm"
+              data-testid={`courier-${o.id}`}
+            >
+              {o.courier_consignment_id ? (
+                <p>
+                  <Truck className="mr-2 inline size-4 text-brand" aria-hidden />
+                  Steadfast অর্ডার আইডি:{" "}
+                  <strong className="text-brand">{o.courier_consignment_id}</strong>
+                  {o.courier_tracking_code && (
+                    <>
+                      {" · "}ট্র্যাকিং:{" "}
+                      <a
+                        className="text-brand underline"
+                        href={courierTrackingUrl(o.courier_tracking_code)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {o.courier_tracking_code}
+                      </a>
+                    </>
+                  )}
+                </p>
+              ) : o.status === "cancelled" ? (
+                <p className="text-muted-foreground">বাতিল অর্ডার কুরিয়ারে পাঠানো যায় না।</p>
+              ) : (
+                <>
+                  {o.courier_status === "unconfirmed" && (
+                    <p className="mb-2 text-destructive">
+                      আগের চেষ্টায় Steadfast থেকে স্পষ্ট উত্তর আসেনি। আবার পাঠানোর আগে Steadfast
+                      প্যানেলে দেখে নিন।
+                    </p>
+                  )}
+                  <Button
+                    variant="outline"
+                    disabled={!data.courierReady || send.isPending}
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `${o.customer_name}-এর অর্ডারটি Steadfast-এ পাঠাবেন? ক্যাশ অন ডেলিভারি ৳${o.total_taka}`,
+                        )
+                      )
+                        send.mutate(o.id);
+                    }}
+                  >
+                    <Truck />
+                    {send.isPending && send.variables === o.id
+                      ? "পাঠানো হচ্ছে…"
+                      : "Steadfast-এ পাঠান"}
+                  </Button>
+                  {send.isError && send.variables === o.id && (
+                    <p className="mt-2 text-destructive" role="alert">
+                      {send.error instanceof Error ? send.error.message : "পাঠানো যায়নি।"}
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           </article>
         ))}

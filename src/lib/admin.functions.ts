@@ -40,6 +40,7 @@ export const getAdminData = createServerFn({ method: "GET" })
       products: products.data,
       categories: categories.data,
       videos: videos.data,
+      courierReady: (await import("./courier.server")).courierConfigured(),
     };
   });
 
@@ -218,4 +219,75 @@ export const toggleVideo = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error("ভিডিও আপডেট হয়নি।");
     return { ok: true };
+  });
+
+export const sendOrderToCourier = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { bookSteadfastParcel, courierConfigured } = await import("./courier.server");
+    if (!courierConfigured())
+      return { ok: false as const, message: "Steadfast-এর API কী এখনো যুক্ত করা হয়নি।" };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Claim the order first so two clicks can never book two parcels for it.
+    const staleBefore = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const { data: order, error: claimError } = await supabaseAdmin
+      .from("orders")
+      .update({ courier_status: "sending", courier_sent_at: new Date().toISOString() })
+      .eq("id", data.id)
+      .neq("status", "cancelled")
+      .is("courier_consignment_id", null)
+      .or(
+        `courier_status.is.null,courier_status.eq.unconfirmed,and(courier_status.eq.sending,courier_sent_at.lt."${staleBefore}")`,
+      )
+      .select("id, customer_name, phone, address, quantity, total_taka")
+      .maybeSingle();
+    if (claimError) throw new Error("অর্ডারটি কুরিয়ারে পাঠানো যায়নি।");
+    if (!order)
+      return {
+        ok: false as const,
+        message: "এই অর্ডারটি আগেই কুরিয়ারে পাঠানো হয়েছে, পাঠানো চলছে, অথবা বাতিল করা।",
+      };
+
+    const result = await bookSteadfastParcel(order);
+    if (result.ok) {
+      const { error } = await supabaseAdmin
+        .from("orders")
+        .update({
+          courier_consignment_id: result.consignmentId,
+          courier_tracking_code: result.trackingCode,
+          courier_status: "sent",
+          courier_sent_at: new Date().toISOString(),
+        })
+        .eq("id", order.id);
+      if (error) {
+        console.error("courier id not saved", order.id, result.consignmentId, error.message);
+        return {
+          ok: false as const,
+          message: `Steadfast অর্ডারটি নিয়েছে (আইডি ${result.consignmentId}), কিন্তু প্যানেলে সেভ হয়নি। আবার পাঠাবেন না।`,
+        };
+      }
+      return {
+        ok: true as const,
+        consignmentId: result.consignmentId,
+        trackingCode: result.trackingCode,
+      };
+    }
+    const unclear = result.reason === "unknown";
+    await supabaseAdmin
+      .from("orders")
+      .update({ courier_status: unclear ? "unconfirmed" : null, courier_sent_at: null })
+      .eq("id", order.id);
+    return {
+      ok: false as const,
+      message: unclear
+        ? "Steadfast থেকে স্পষ্ট উত্তর আসেনি। আবার পাঠানোর আগে Steadfast প্যানেলে পার্সেলটি আছে কি না দেখে নিন।"
+        : "Steadfast অর্ডারটি গ্রহণ করেনি। API কী, ফোন নম্বর ও ঠিকানা ঠিক আছে কি না দেখুন।",
+    };
   });

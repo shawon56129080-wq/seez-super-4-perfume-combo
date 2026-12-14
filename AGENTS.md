@@ -47,3 +47,5 @@ use the editor.
 - Hero gallery photos are a `gallery` list inside `site_settings.images`, parsed only by `parseImages`; the image handler serves a file only while a slot or the gallery references it.
 - Keep the hero Order Now anchor directly below the gallery and outside its overlays; it scrolls to the existing inline order form.
 - Resolve hero slides with site-images.ts: reuse the combo and four collection slots before extra uploads, so replacement photos stay synchronized without duplicated files.
+
+- Courier booking lives in `courier.ts` (pure parcel/response rules) and `courier.server.ts` (Steadfast call with project secrets). `sendOrderToCourier` claims the order with the admin client before calling out, so one order never books two parcels; courier columns are never writable by signed-in clients.

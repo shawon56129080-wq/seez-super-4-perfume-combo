@@ -49,6 +49,10 @@ export type Database = {
       orders: {
         Row: {
           address: string
+          courier_consignment_id: string | null
+          courier_sent_at: string | null
+          courier_status: string | null
+          courier_tracking_code: string | null
           created_at: string
           customer_name: string
           id: string
@@ -61,6 +65,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address: string
+          courier_consignment_id?: string | null
+          courier_sent_at?: string | null
+          courier_status?: string | null
+          courier_tracking_code?: string | null
           created_at?: string
           customer_name: string
           id?: string
@@ -72,6 +80,10 @@ export type Database = {
         }
         Update: {
           address?: string
+          courier_consignment_id?: string | null
+          courier_sent_at?: string | null
+          courier_status?: string | null
+          courier_tracking_code?: string | null
           created_at?: string
           customer_name?: string
           id?: string

@@ -1,5 +1,7 @@
 # Current work
 
+- Steadfast Courier in admin orders: send button, stored Steadfast order ID and tracking code. Waits on the owner's Steadfast API Key and Secret Key (STEADFAST_API_KEY, STEADFAST_SECRET_KEY); a real booking has not been made.
+
 - Four collection photos now reused as hero slides after the combo photo; tests passed and desktop/mobile checks verified all four loaded images, arrows, dots and Order Now.
 
 - Large minimal Order Now button directly beneath the hero image; perfume chips moved below it. Mobile slide arrows enabled. Verified on phone and computer: full-width CTA below the image opens the inline order form. Gallery parsing tests passed; no extra owner photos added.
