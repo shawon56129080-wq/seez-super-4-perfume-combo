@@ -1,6 +1,7 @@
 # Current work
-- Finish secure admin sign-in and order management. Owner email received; no separate profiles.
-- Add editable combo price, images, perfume names and page copy.
-- Add products, categories and video segments.
-- Add Meta Pixel configuration and verified purchase tracking; keep private API credentials out of the browser.
-- Check landing page images and admin functionality, then save changes.
+
+Completed: secure admin access, order list/status updates, editable combo price/copy/perfume names, photo replacement, display-only products/categories, uploaded videos, Pixel ID configuration and consent-gated browser Purchase wiring. Browser tests passed with an temporary test admin; test rows removed.
+
+- Meta Conversions API waits on a linked Meta connection. Browser Pixel receipt waits on the real Pixel ID and Meta Events Manager verification.
+- The owner must sign in using the invited Google email; real Google sign-in has not been exercised by the agent.
+- Published-site image verification waits on publishing; this project currently reports not published. Preview images, including a replacement upload, were checked.

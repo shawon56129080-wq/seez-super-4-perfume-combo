@@ -1,8 +1,8 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 import logoAsset from "@/assets/logo.png.asset.json";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
+import { catalogQuery } from "@/lib/catalog.functions";
+import { startPixel, trackPurchase } from "@/lib/pixel";
 import { placeOrder } from "@/lib/order.functions";
 import { DEFAULT_PRICE_TAKA } from "@/lib/site";
 import { siteSettingsQuery } from "@/lib/site.functions";
@@ -21,7 +23,13 @@ const DESCRIPTION =
   "এক বক্সে ৪টি ভিন্ন প্রিমিয়াম পারফিউম (প্রতিটি ১০ml), সাথে ফ্রি সারপ্রাইজ গিফট। সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি।";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(siteSettingsQuery),
+  loader: async ({ context }) => {
+    const [settings] = await Promise.all([
+      context.queryClient.ensureQueryData(siteSettingsQuery),
+      context.queryClient.ensureQueryData(catalogQuery),
+    ]);
+    return settings;
+  },
   component: Index,
   errorComponent: PageError,
   notFoundComponent: () => null,
@@ -75,8 +83,16 @@ function Eyebrow({ children }: { children: string }) {
 function Index() {
   const { data: settings } = useSuspenseQuery(siteSettingsQuery);
   const price = settings.priceTaka;
+  const { data: catalog } = useSuspenseQuery(catalogQuery);
+  const content = settings.content;
+  useEffect(() => startPixel(settings.pixelId), [settings.pixelId]);
   const imageUrls = resolveImageUrls(settings.images);
-  const perfumes = perfumeList.map((p) => ({ ...p, src: imageUrls[p.slot] }));
+  const perfumes = perfumeList.map((p) => ({
+    ...p,
+    name: content.perfumeNames[p.slot],
+    note: content.perfumeNotes[p.slot],
+    src: imageUrls[p.slot],
+  }));
   const stats = [
     { value: "৪টি", label: "ভিন্ন পারফিউম" },
     { value: "১০ml", label: "প্রতি পারফিউম" },
@@ -107,11 +123,15 @@ function Index() {
           <div>
             <Eyebrow>Super 4 Combo Offer</Eyebrow>
             <h1 className="mt-5 font-display text-[2.6rem] leading-[1.15] font-bold md:text-6xl">
-              ৪টি ভিন্ন <span className="text-brand">প্রিমিয়াম</span> পারফিউম
+              {content.headline === "৪টি ভিন্ন প্রিমিয়াম পারফিউম" ? (
+                <>
+                  ৪টি ভিন্ন <span className="text-brand">প্রিমিয়াম</span> পারফিউম
+                </>
+              ) : (
+                content.headline
+              )}
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground">
-              একটি বক্সে চারটি ভিন্ন পারফিউম — প্রতিটি ১০ml, সাথে একটি ফ্রি সারপ্রাইজ গিফট।
-            </p>
+            <p className="mt-5 text-lg text-muted-foreground">{content.description}</p>
             <div className="mt-8 flex items-center gap-5">
               <Button
                 asChild
@@ -192,7 +212,13 @@ function Index() {
             The Collection
           </p>
           <h2 className="mt-3 text-center font-display text-4xl font-bold md:text-5xl">
-            চারটি ভিন্ন <span className="text-brand">মুড</span>
+            {content.collectionTitle === "চারটি ভিন্ন মুড" ? (
+              <>
+                চারটি ভিন্ন <span className="text-brand">মুড</span>
+              </>
+            ) : (
+              content.collectionTitle
+            )}
           </h2>
           <ul className="dark mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
             {perfumes.map((p) => (
@@ -223,6 +249,59 @@ function Index() {
         </div>
       </section>
 
+      {(catalog.products.length > 0 || catalog.videos.length > 0) && (
+        <section className="mx-auto max-w-5xl space-y-10 px-5 py-16">
+          {catalog.products.length > 0 && (
+            <div>
+              <h2 className="font-display text-3xl font-bold">আরও পণ্য</h2>
+              <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+                {catalog.products.map((p) => (
+                  <article
+                    key={p.id}
+                    className="overflow-hidden rounded-xl border border-border p-3"
+                  >
+                    {p.image_path && (
+                      <img
+                        src={`/api/site-image/${p.image_path}`}
+                        alt={p.name}
+                        width={300}
+                        height={400}
+                        loading="lazy"
+                        className="aspect-[3/4] w-full rounded-lg object-cover"
+                      />
+                    )}
+                    <p className="mt-3 text-xs text-muted-foreground">
+                      {catalog.categories.find((c) => c.id === p.category_id)?.name}
+                    </p>
+                    <h3 className="mt-1 font-semibold">{p.name}</h3>
+                    <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
+                    <p className="mt-3 font-semibold">৳{toBnDigits(p.price_taka)}</p>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+          {catalog.videos.length > 0 && (
+            <div>
+              <h2 className="font-display text-3xl font-bold">ভিডিও</h2>
+              <div className="mt-8 grid gap-6 md:grid-cols-2">
+                {catalog.videos.map((v) => (
+                  <article key={v.id}>
+                    <video
+                      controls
+                      preload="none"
+                      playsInline
+                      src={`/api/site-video/${v.file_path}`}
+                      className="aspect-video w-full rounded-xl bg-card"
+                    />
+                    <h3 className="mt-3 font-semibold">{v.title}</h3>
+                  </article>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
       <div className="dark bg-background text-foreground">
         <section
           id="order"
@@ -231,7 +310,13 @@ function Index() {
           <div>
             <Eyebrow>Order Now</Eyebrow>
             <h2 className="mt-5 font-display text-4xl leading-tight font-bold md:text-5xl">
-              আপনার কম্বো <span className="text-brand">বক্সটি</span> বুক করুন
+              {content.orderTitle === "আপনার কম্বো বক্সটি বুক করুন" ? (
+                <>
+                  আপনার কম্বো <span className="text-brand">বক্সটি</span> বুক করুন
+                </>
+              ) : (
+                content.orderTitle
+              )}
             </h2>
             <ol className="mt-8 divide-y divide-border border-y border-border">
               {promises.map((text, i) => (
@@ -242,7 +327,7 @@ function Index() {
               ))}
             </ol>
           </div>
-          <OrderForm price={price} />
+          <OrderForm price={price} pixelId={settings.pixelId} />
         </section>
 
         <footer className="border-t border-border px-5 py-10 text-center">
@@ -254,6 +339,9 @@ function Index() {
             height={330}
             className="mx-auto h-12 w-auto"
           />
+          <Link to="/admin" className="mt-5 inline-block text-xs text-muted-foreground">
+            অ্যাডমিন প্যানেল
+          </Link>
         </footer>
       </div>
     </div>
@@ -262,7 +350,8 @@ function Index() {
 
 type FieldErrors = Partial<Record<"name" | "phone" | "address", string | undefined>>;
 
-function OrderForm({ price }: { price: number }) {
+function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
+  const hydrated = useHydrated();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -271,7 +360,12 @@ function OrderForm({ price }: { price: number }) {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const submit = useServerFn(placeOrder);
-  const order = useMutation({ mutationFn: submit });
+  const order = useMutation({
+    mutationFn: submit,
+    onSuccess: (result) => {
+      if (result.ok && result.eventId) void trackPurchase(pixelId, result.eventId, result.total);
+    },
+  });
   const total = orderTotal(quantity, price);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -416,7 +510,7 @@ function OrderForm({ price }: { price: number }) {
       <Button
         type="submit"
         size="lg"
-        disabled={order.isPending}
+        disabled={!hydrated || order.isPending}
         className="h-14 w-full rounded-md bg-brand text-lg font-semibold text-brand-foreground hover:bg-brand/90"
       >
         {order.isPending ? "পাঠানো হচ্ছে…" : "অর্ডার কনফার্ম করুন"}

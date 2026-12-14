@@ -31,6 +31,11 @@ use the editor.
 
 ## Project rules
 
-- Order pricing, phone validation and the order form schema live in `src/lib/order.ts`; UI and the server function both import from there so the price is defined once.
+- Order total calculation, phone validation and the order form schema live in `src/lib/order.ts`; the current combo price comes from `site_settings` and both UI and server use it. The server must fail closed if price lookup fails, preserving historical order totals.
 - Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
 - The page is a single Bengali landing page for ad traffic: keep it one route, mobile-first, with the order form on the page.
+
+- Admin routes live under `_authenticated`; every private server function validates the bearer and admin role. Admin activation uses a confirmed-email invite; never grant the first visitor admin access.
+- Store public storefront settings in `site_settings`, products/categories/videos in their respective tables; use `site-content.ts` schemas and authenticated RLS for edits.
+- Uploaded media uses private Cloud buckets; public media handlers serve only active published references. This keeps unpublished uploads private despite public landing-page media.
+- Meta Pixel runs only under `canTrack("advertising")`, with no customer matching; Purchase follows a persisted order and uses its stable ID and actual total. CAPI requires a verified linked Meta connection.

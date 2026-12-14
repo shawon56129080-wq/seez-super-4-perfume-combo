@@ -32,7 +32,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       console.error("order insert failed", error.message);
       return { ok: false as const };
     }
-    if (data.trap) return { ok: true as const, total }; // a bot: stored, not emailed
+    if (data.trap) return { ok: true as const, total, eventId: "" }; // a bot: stored, not emailed
 
     await notifyOwner(
       {
@@ -41,5 +41,5 @@ export const placeOrder = createServerFn({ method: "POST" })
       },
       { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `order-${id}` },
     );
-    return { ok: true as const, total };
+    return { ok: true as const, total, eventId: id };
   });

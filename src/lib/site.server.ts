@@ -7,12 +7,12 @@ import { parseImages, type SiteSettings } from "./site";
 import { parseContent } from "./site-content";
 
 /** Reads the public site settings row. Throws when it cannot be read. */
-export async function readSiteSettings(): Promise<SiteSettings> {
+export function createPublicClient() {
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Backend is not configured");
 
-  const client = createClient<Database>(url, key, {
+  return createClient<Database>(url, key, {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     global: {
       // Opaque sb_ keys are not JWTs: send only apikey, not the default Authorization bearer.
@@ -26,7 +26,10 @@ export async function readSiteSettings(): Promise<SiteSettings> {
       },
     },
   });
+}
 
+export async function readSiteSettings(): Promise<SiteSettings> {
+  const client = createPublicClient();
   const { data, error } = await client
     .from("site_settings")
     .select("price_taka, images, content, pixel_id")
