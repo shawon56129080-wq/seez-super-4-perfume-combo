@@ -34,6 +34,9 @@
   --font-display: "Anek Bangla", "Hind Siliguri", ui-sans-serif, sans-serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-whatsapp: var(--whatsapp);
+  --color-messenger: var(--messenger);
+  --color-chat-foreground: var(--chat-foreground);
   --color-ink: var(--ink);
   --color-ink-foreground: var(--ink-foreground);
   --shadow-soft: 0 24px 60px -30px color-mix(in oklab, var(--ink) 35%, transparent);
@@ -117,6 +120,9 @@
   --brand-foreground: oklch(0.17 0.005 85);
   --ink: oklch(0 0 0);
   --ink-foreground: oklch(0.985 0.006 85);
+  --whatsapp: oklch(0.77 0.2 150);
+  --messenger: oklch(0.56 0.24 262);
+  --chat-foreground: oklch(1 0 0);
 }
 
 .dark {

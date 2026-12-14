@@ -1,5 +1,7 @@
 # Current work
 
+- Chat buttons moved from the footer to floating right-side logo buttons with a pulsing highlight and an order note. WhatsApp automation requested, to be added gradually: waits on the owner's choice of what to automate and a WhatsApp Business connection.
+
 - WhatsApp and Messenger contact buttons verified on desktop/mobile in preview; Messenger username seezperfume resolved from the supplied Facebook share link. Messenger button opens the correct destination in a new tab (external service stubbed; no message sent); real Messenger conversation requires the owner's signed-in check. Hostinger deployment remains separate and unverified.
 
 - Separate website and admin addresses prepared: exact admin hostname root redirects to the existing protected admin flow; storefront links use seezperfume.shop. All 18 tests passed; preview browser checks confirmed the order form, signed-out admin guard and return link. Live custom-domain behavior waits on publication.
