@@ -35,7 +35,8 @@ use the editor.
 - Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
 - The page is a single Bengali landing page for ad traffic: keep it one route, mobile-first, with the order form on the page.
 
-- Admin routes live under `_authenticated`; every private server function validates the bearer and admin role. Admin activation uses a confirmed-email invite; never grant the first visitor admin access.
+- Admin routes live under `_authenticated`; every private server function validates the bearer and admin role. Admin activation atomically consumes a confirmed-email invite once, so removed roles cannot be reactivated automatically. Role checks accept only the caller's own user ID.
+- Authenticated order updates have column grants for status only, preserving historical totals and customer details.
 - Store public storefront settings in `site_settings`, products/categories/videos in their respective tables; use `site-content.ts` schemas and authenticated RLS for edits.
-- Uploaded media uses private Cloud buckets; public media handlers serve only active published references. This keeps unpublished uploads private despite public landing-page media.
+- Uploaded media uses private Cloud buckets; public media handlers serve only active published references. Videos stream through a no-store handler that checks publication on every request and never exposes storage links, preventing reuse after withdrawal.
 - Meta Pixel runs only under `canTrack("advertising")`, with no customer matching; Purchase follows a persisted order and uses its stable ID and actual total. CAPI requires a verified linked Meta connection.

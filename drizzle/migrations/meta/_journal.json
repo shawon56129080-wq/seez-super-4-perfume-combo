@@ -29,6 +29,13 @@
       "when": 1797212948195,
       "tag": "0003_owner_admin_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797214249499,
+      "tag": "0004_restrict_selected_admin_security",
+      "breakpoints": true
     }
   ]
 }

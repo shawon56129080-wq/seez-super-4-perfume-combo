@@ -1,0 +1,23 @@
+import { mediaNameSchema } from "./site-content";
+
+type VideoAccess = {
+  isPublished: (name: string) => Promise<boolean>;
+  open: (name: string, request: Request) => Promise<Response | null>;
+};
+
+/** Check publication on every request; never disclose a reusable storage URL. */
+export async function serveSiteVideo(name: string, request: Request, access: VideoAccess) {
+  const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+  const notFound = () => new Response("Not found", { status: 404, headers });
+  const parsed = mediaNameSchema.safeParse(name);
+  if (!parsed.success || !/\.(mp4|webm)$/.test(parsed.data)) return notFound();
+  if (!(await access.isPublished(parsed.data))) return notFound();
+  const upstream = await access.open(parsed.data, request);
+  if (!upstream || ![200, 206, 416].includes(upstream.status)) return notFound();
+  const responseHeaders = new Headers(headers);
+  for (const key of ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"]) {
+    const value = upstream.headers.get(key);
+    if (value) responseHeaders.set(key, value);
+  }
+  return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+}

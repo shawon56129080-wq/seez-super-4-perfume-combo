@@ -1,28 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { mediaNameSchema } from "@/lib/site-content";
+import { serveSiteVideo } from "@/lib/site-video.server";
 
 export const Route = createFileRoute("/api/site-video/$name")({
   server: {
     handlers: {
-      GET: async ({ params }) => {
-        const parsed = mediaNameSchema.safeParse(params.name);
-        if (!parsed.success || !/\.(mp4|webm)$/.test(parsed.data))
-          return new Response("Not found", { status: 404 });
+      GET: async ({ params, request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: video } = await supabaseAdmin
-          .from("site_videos")
-          .select("id")
-          .eq("file_path", parsed.data)
-          .eq("published", true)
-          .limit(1);
-        if (!video?.length) return new Response("Not found", { status: 404 });
-        const { data, error } = await supabaseAdmin.storage
-          .from("site-videos")
-          .createSignedUrl(parsed.data, 300);
-        if (error || !data) return new Response("Not found", { status: 404 });
-        return new Response(null, {
-          status: 302,
-          headers: { Location: data.signedUrl, "Cache-Control": "no-store" },
+        return serveSiteVideo(params.name, request, {
+          isPublished: async (name) => {
+            const { data, error } = await supabaseAdmin
+              .from("site_videos")
+              .select("id")
+              .eq("file_path", name)
+              .eq("published", true)
+              .limit(1);
+            return !error && Boolean(data?.length);
+          },
+          open: async (name, incoming) => {
+            const { data, error } = await supabaseAdmin.storage
+              .from("site-videos")
+              .createSignedUrl(name, 30);
+            if (error || !data) return null;
+            const headers = new Headers();
+            const range = incoming.headers.get("Range");
+            if (range) headers.set("Range", range);
+            return fetch(data.signedUrl, { headers, signal: incoming.signal });
+          },
         });
       },
     },

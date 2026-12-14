@@ -1,5 +1,8 @@
 # Current work
 
+- Completed selected security fixes: verified status-only order updates, self-only role checks, consumed invitations stay revoked and hidden videos reject new requests. Active settings policies verified; all five findings marked fixed and temporary records removed.
+- SEO review: foundation scan completed; presentation and approval for any correction remain pending.
+
 Completed: secure admin access, order list/status updates, editable combo price/copy/perfume names, photo replacement, display-only products/categories, uploaded videos, Pixel ID configuration and consent-gated browser Purchase wiring. Browser tests passed with an temporary test admin; test rows removed.
 
 - Meta Conversions API waits on a linked Meta connection. Browser Pixel receipt waits on the real Pixel ID and Meta Events Manager verification.
