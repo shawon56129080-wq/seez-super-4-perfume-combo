@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthCallbackRouteImport } from './routes/auth-callback'
 import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiSiteImageNameRouteImport } from './routes/api/site-image/$name'
 import { Route as ApiSiteVideoNameRouteImport } from './routes/api/site-video/$name'
@@ -42,6 +43,11 @@ const PrivacyRoute = PrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/auth-callback': typeof AuthCallbackRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/auth-callback': typeof AuthCallbackRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/auth-callback': typeof AuthCallbackRoute
   '/privacy': typeof PrivacyRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth-callback'
     | '/privacy'
+    | '/sitemap.xml'
     | '/admin'
     | '/api/site-image/$name'
     | '/api/site-video/$name'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth-callback'
     | '/privacy'
+    | '/sitemap.xml'
     | '/admin'
     | '/api/site-image/$name'
     | '/api/site-video/$name'
@@ -113,6 +124,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/auth-callback'
     | '/privacy'
+    | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/api/site-image/$name'
     | '/api/site-video/$name'
@@ -124,6 +136,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   PrivacyRoute: typeof PrivacyRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiSiteImageNameRoute: typeof ApiSiteImageNameRoute
   ApiSiteVideoNameRoute: typeof ApiSiteVideoNameRoute
 }
@@ -163,6 +176,13 @@ declare module '@tanstack/react-router' {
       path: '/privacy'
       fullPath: '/privacy'
       preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -206,6 +226,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   PrivacyRoute: PrivacyRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiSiteImageNameRoute: ApiSiteImageNameRoute,
   ApiSiteVideoNameRoute: ApiSiteVideoNameRoute,
 }
