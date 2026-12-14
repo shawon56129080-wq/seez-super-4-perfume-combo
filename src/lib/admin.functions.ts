@@ -133,7 +133,8 @@ export const editOrder = createServerFn({ method: "POST" })
     });
     if (!allowed) throw new Error("অনুমতি নেই।");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    // Only before the parcel is booked: Steadfast keeps the details it was sent.
+    // Not while a booking is in flight, so the parcel never differs from what was just read.
+    // A booked parcel keeps the details Steadfast was sent; the owner is told so in the form.
     const { data: row, error } = await supabaseAdmin
       .from("orders")
       .update({
@@ -143,16 +144,14 @@ export const editOrder = createServerFn({ method: "POST" })
         total_taka: data.totalTaka,
       })
       .eq("id", data.id)
-      .is("courier_consignment_id", null)
-      .or("courier_status.is.null,courier_status.eq.unconfirmed")
+      .or("courier_status.is.null,courier_status.neq.sending")
       .select("id")
       .maybeSingle();
     if (error) throw new Error("অর্ডারের তথ্য সেভ হয়নি।");
     if (!row)
       return {
         ok: false as const,
-        message:
-          "এই অর্ডারটি কুরিয়ারে পাঠানো হয়েছে বা পাঠানো চলছে, তাই এখানে বদলানো যাবে না। Steadfast প্যানেলে বদলান।",
+        message: "এই অর্ডারটি এখন কুরিয়ারে পাঠানো চলছে। একটু পরে আবার চেষ্টা করুন।",
       };
     return { ok: true as const };
   });

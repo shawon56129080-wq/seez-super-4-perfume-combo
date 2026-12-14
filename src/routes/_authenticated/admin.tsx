@@ -420,6 +420,7 @@ function Orders({ data }: { data: AdminData }) {
               key={o.id}
               className={`rounded-xl border border-l-4 border-border bg-background p-4 ${ORDER_STATUS_EDGES[status]}`}
             >
+              {o.courier_status !== "sending" && <OrderEdit order={o} />}
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
                 <div className="min-w-0">
                   <p className="font-semibold">
@@ -452,9 +453,6 @@ function Orders({ data }: { data: AdminData }) {
                     {toBnDigits(o.quantity)} বক্স · ৳{toBnDigits(o.total_taka)} ·{" "}
                     {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
                   </p>
-                  {!o.courier_consignment_id && o.courier_status !== "sending" && (
-                    <OrderEdit order={o} />
-                  )}
                 </div>
                 <div>
                   <Label htmlFor={`status-${o.id}`}>অর্ডারের অবস্থা</Label>
@@ -550,7 +548,14 @@ function Orders({ data }: { data: AdminData }) {
 function OrderEdit({
   order,
 }: {
-  order: { id: string; customer_name: string; phone: string; address: string; total_taka: number };
+  order: {
+    id: string;
+    customer_name: string;
+    phone: string;
+    address: string;
+    total_taka: number;
+    courier_consignment_id: string | null;
+  };
 }) {
   const qc = useQueryClient();
   const call = useServerFn(editOrder);
@@ -579,7 +584,7 @@ function OrderEdit({
       <Button
         variant="outline"
         size="sm"
-        className="mt-3"
+        className="mb-3 ml-auto flex border-brand/50 text-brand"
         onClick={() => {
           setName(order.customer_name);
           setPhone(order.phone);
@@ -596,7 +601,7 @@ function OrderEdit({
   const field = `edit-${order.id}`;
   return (
     <form
-      className="mt-4 space-y-3 rounded-lg border border-border p-4 text-sm"
+      className="mb-4 space-y-3 rounded-lg border border-brand/40 p-4 text-sm"
       data-testid={field}
       onSubmit={(e) => {
         e.preventDefault();
@@ -654,9 +659,16 @@ function OrderEdit({
           onChange={(e) => setTotal(e.target.value)}
         />
       </div>
-      <p className="text-muted-foreground">
-        Steadfast-এ পাঠালে এই টাকাই ক্যাশ অন ডেলিভারি হিসেবে যাবে।
-      </p>
+      {order.courier_consignment_id ? (
+        <p className="text-status-new">
+          এই অর্ডারটি আগেই Steadfast-এ পাঠানো হয়েছে। এখানে বদলালে শুধু আপনার প্যানেলে বদলাবে;
+          পার্সেলের তথ্য ও টাকা বদলাতে Steadfast প্যানেলেও ঠিক করুন।
+        </p>
+      ) : (
+        <p className="text-muted-foreground">
+          Steadfast-এ পাঠালে এই টাকাই ক্যাশ অন ডেলিভারি হিসেবে যাবে।
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "সেভ হচ্ছে…" : "সেভ করুন"}
