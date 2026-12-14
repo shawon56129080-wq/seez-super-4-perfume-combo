@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/privacy")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "SEEZ — গোপনীয়তার নীতি" },

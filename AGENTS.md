@@ -40,3 +40,4 @@ use the editor.
 - Store public storefront settings in `site_settings`, products/categories/videos in their respective tables; use `site-content.ts` schemas and authenticated RLS for edits.
 - Uploaded media uses private Cloud buckets; public media handlers serve only active published references. Videos stream through a no-store handler that checks publication on every request and never exposes storage links, preventing reuse after withdrawal.
 - Meta Pixel runs only under `canTrack("advertising")`, with no customer matching; Purchase follows a persisted order and uses its stable ID and actual total. CAPI requires a verified linked Meta connection.
+- Sitemap URLs derive from required route-level staticData.sitemap decisions; exclude private/auth/API routes and private subtrees, use the primary public origin, and omit lastmod without authoritative page timestamps.

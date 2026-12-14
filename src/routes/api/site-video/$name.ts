@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { serveSiteVideo } from "@/lib/site-video.server";
 
 export const Route = createFileRoute("/api/site-video/$name")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params, request }) => {

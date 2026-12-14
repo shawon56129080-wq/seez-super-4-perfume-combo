@@ -1,7 +1,7 @@
 # Current work
 
 - Completed selected security fixes: verified status-only order updates, self-only role checks, consumed invitations stay revoked and hidden videos reject new requests. Active settings policies verified; all five findings marked fixed and temporary records removed.
-- SEO review: foundation scan completed; presentation and approval for any correction remain pending.
+- Completed SEO review: approved sitemap correction verified in preview, including only the homepage and privacy page with the primary public domain; crawler reference verified and finding marked fixed. Live availability waits on the next publish.
 
 Completed: secure admin access, order list/status updates, editable combo price/copy/perfume names, photo replacement, display-only products/categories, uploaded videos, Pixel ID configuration and consent-gated browser Purchase wiring. Browser tests passed with an temporary test admin; test rows removed.
 

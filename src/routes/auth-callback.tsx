@@ -1,7 +1,11 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-export const Route = createFileRoute("/auth-callback")({ component: Callback });
+export const Route = createFileRoute("/auth-callback")({
+  staticData: { sitemap: false },
+  head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),
+  component: Callback,
+});
 function Callback() {
   const navigate = useNavigate();
   const [error, setError] = useState(false);

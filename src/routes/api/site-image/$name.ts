@@ -3,6 +3,7 @@ import { mediaNameSchema } from "@/lib/site-content";
 import { readSiteSettings } from "@/lib/site.server";
 
 export const Route = createFileRoute("/api/site-image/$name")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

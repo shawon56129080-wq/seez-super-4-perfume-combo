@@ -41,6 +41,7 @@ import { toBnDigits } from "@/lib/order";
 
 const adminQuery = queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
 export const Route = createFileRoute("/_authenticated/admin")({
+  staticData: { sitemap: false },
   loader: ({ context }) => context.queryClient.ensureQueryData(adminQuery),
   head: () => ({
     meta: [

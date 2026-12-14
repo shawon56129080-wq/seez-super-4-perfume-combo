@@ -23,6 +23,7 @@ const DESCRIPTION =
   "এক বক্সে ৪টি ভিন্ন প্রিমিয়াম পারফিউম (প্রতিটি ১০ml), সাথে ফ্রি সারপ্রাইজ গিফট। সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি।";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   loader: async ({ context }) => {
     const [settings] = await Promise.all([
       context.queryClient.ensureQueryData(siteSettingsQuery),
