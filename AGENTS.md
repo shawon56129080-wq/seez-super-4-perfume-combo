@@ -45,3 +45,4 @@ use the editor.
 - Sitemap URLs derive from required route-level staticData.sitemap decisions; exclude private/auth/API routes and private subtrees, use the primary public origin, and omit lastmod without authoritative page timestamps.
 - Keep domain presentation rules in `site-domains.ts`: only the exact admin hostname's root enters `/admin`, on both initial requests and client navigation; leave preview storefronts, auth callbacks, APIs and access checks unchanged. Storefront links from admin/auth use the public website origin to avoid returning to the admin entry.
 - Hero gallery photos are a `gallery` list inside `site_settings.images`, parsed only by `parseImages`; the image handler serves a file only while a slot or the gallery references it.
+- Keep the hero Order Now anchor directly below the gallery and outside its overlays; it scrolls to the existing inline order form.

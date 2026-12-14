@@ -46,7 +46,7 @@ export function HeroGallery({ urls, alt }: { urls: string[]; alt: string }) {
             onClick={() => go(index - 1)}
             disabled={index === 0}
             aria-label="আগের ছবি"
-            className="absolute top-1/2 left-3 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-sm transition-opacity disabled:opacity-0 md:flex"
+            className="absolute top-1/2 left-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-sm transition-opacity disabled:opacity-0"
           >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
@@ -55,7 +55,7 @@ export function HeroGallery({ urls, alt }: { urls: string[]; alt: string }) {
             onClick={() => go(index + 1)}
             disabled={index === urls.length - 1}
             aria-label="পরের ছবি"
-            className="absolute top-1/2 right-3 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-sm transition-opacity disabled:opacity-0 md:flex"
+            className="absolute top-1/2 right-3 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur-sm transition-opacity disabled:opacity-0"
           >
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>

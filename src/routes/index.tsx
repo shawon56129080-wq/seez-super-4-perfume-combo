@@ -168,24 +168,41 @@ function Index() {
             </ul>
           </div>
 
-          <div className="relative">
-            <HeroGallery
-              urls={heroImageUrls(settings.images)}
-              alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
-            />
-            <div className="absolute -top-4 right-4 flex size-20 flex-col items-center justify-center rounded-full bg-brand text-brand-foreground shadow-soft">
-              <span className="text-[0.65rem] font-semibold">একসাথে</span>
-              <span className="font-display text-3xl leading-none font-bold">৪</span>
-            </div>
-            <span className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1.5 text-xs backdrop-blur-sm">
-              <span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground">
-                FREE
+          <div className="space-y-4">
+            <div className="relative">
+              <HeroGallery
+                urls={heroImageUrls(settings.images)}
+                alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
+              />
+              <div className="absolute -top-4 right-4 flex size-20 flex-col items-center justify-center rounded-full bg-brand text-brand-foreground shadow-soft">
+                <span className="text-[0.65rem] font-semibold">একসাথে</span>
+                <span className="font-display text-3xl leading-none font-bold">৪</span>
+              </div>
+              <span className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1.5 text-xs backdrop-blur-sm">
+                <span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground">
+                  FREE
+                </span>
+                Surprise Gift
               </span>
-              Surprise Gift
-            </span>
+            </div>
+            <Button
+              asChild
+              size="lg"
+              className="h-16 w-full rounded-xl bg-brand text-xl font-bold text-brand-foreground hover:bg-brand/90"
+            >
+              <a
+                href="#order"
+                onClick={(event) => {
+                  event.preventDefault();
+                  document.getElementById("order")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                Order Now <ArrowRight className="size-5" aria-hidden="true" />
+              </a>
+            </Button>
           </div>
 
-          <ul className="grid grid-cols-2 gap-3 md:col-span-2 md:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 border-t border-border pt-6 md:col-span-2 md:grid-cols-4">
             {perfumes.map((p) => (
               <li
                 key={p.name}
