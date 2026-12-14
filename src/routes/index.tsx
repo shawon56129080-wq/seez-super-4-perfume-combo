@@ -216,19 +216,16 @@ function Index() {
         </main>
       </div>
 
-      <div className="bg-gold-threads text-foreground">
+      <div className="dark border-y border-border bg-background text-foreground">
         <section className="px-5 py-16 md:py-24">
           <div className="mx-auto max-w-5xl">
-            <p className="text-center text-xs font-semibold tracking-[0.28em] text-foreground/70 uppercase">
+            <p className="text-center text-xs font-semibold tracking-[0.28em] text-muted-foreground uppercase">
               The Collection
             </p>
             <h2 className="mt-3 text-center font-display text-4xl font-bold md:text-5xl">
               {content.collectionTitle === "চারটি ভিন্ন মুড" ? (
                 <>
-                  চারটি ভিন্ন{" "}
-                  <span className="underline decoration-foreground/50 decoration-2 underline-offset-8">
-                    মুড
-                  </span>
+                  চারটি ভিন্ন <span className="text-brand">মুড</span>
                 </>
               ) : (
                 content.collectionTitle
@@ -238,7 +235,7 @@ function Index() {
               {perfumes.map((p) => (
                 <li
                   key={p.name}
-                  className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground md:p-4"
+                  className="overflow-hidden rounded-2xl border border-border bg-card p-3 text-card-foreground md:p-4"
                 >
                   <div className="flex items-center justify-between text-[0.65rem] tracking-widest text-muted-foreground uppercase">
                     <span className="flex items-center gap-1.5">
@@ -272,7 +269,7 @@ function Index() {
                   {catalog.products.map((p) => (
                     <article
                       key={p.id}
-                      className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground"
+                      className="overflow-hidden rounded-2xl border border-border bg-card p-3 text-card-foreground"
                     >
                       {p.image_path && (
                         <img
@@ -302,7 +299,7 @@ function Index() {
                   {catalog.videos.map((v) => (
                     <article
                       key={v.id}
-                      className="w-[calc(50%-0.5rem)] rounded-2xl bg-card p-2 text-card-foreground shadow-soft sm:w-48"
+                      className="w-[calc(50%-0.5rem)] rounded-2xl border border-border bg-card p-2 text-card-foreground sm:w-48"
                     >
                       <video
                         controls
