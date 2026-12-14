@@ -1,5 +1,8 @@
 # Current work
 
+- Separate website and admin addresses prepared: exact admin hostname root redirects to the existing protected admin flow; storefront links use seezperfume.shop. All 18 tests passed; preview browser checks confirmed the order form, signed-out admin guard and return link. Live custom-domain behavior waits on publication.
+- Main-domain hosting/connection waits on the owner's clarification. If both domains use Lovable hosting, the owner must connect the root domain and unset the current primary to prevent cross-domain redirects. Publishing these address changes is still required.
+
 - Completed selected security fixes: verified status-only order updates, self-only role checks, consumed invitations stay revoked and hidden videos reject new requests. Active settings policies verified; all five findings marked fixed and temporary records removed.
 - Completed SEO review: approved sitemap correction verified in preview, including only the homepage and privacy page with the primary public domain; crawler reference verified and finding marked fixed. Live availability waits on the next publish.
 

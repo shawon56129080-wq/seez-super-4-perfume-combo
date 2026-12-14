@@ -1,6 +1,6 @@
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useHydrated } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link, redirect, useHydrated } from "@tanstack/react-router";
+import { createIsomorphicFn, useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 
@@ -16,6 +16,11 @@ import { placeOrder } from "@/lib/order.functions";
 import { DEFAULT_PRICE_TAKA } from "@/lib/site";
 import { siteSettingsQuery } from "@/lib/site.functions";
 import { resolveImageUrls } from "@/lib/site-images";
+import { adminLandingPath } from "@/lib/site-domains";
+
+const browserAdminLanding = createIsomorphicFn()
+  .server(() => null)
+  .client(() => adminLandingPath(new URL(window.location.href)));
 
 const title = (priceTaka: number) =>
   `SEEZ Super 4 Combo — ৪টি প্রিমিয়াম পারফিউম মাত্র ${toBnDigits(priceTaka)} টাকায়`;
@@ -24,6 +29,9 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
+  beforeLoad: () => {
+    if (browserAdminLanding()) throw redirect({ to: "/admin", replace: true });
+  },
   loader: async ({ context }) => {
     const [settings] = await Promise.all([
       context.queryClient.ensureQueryData(siteSettingsQuery),

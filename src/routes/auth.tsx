@@ -1,9 +1,10 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { lovable } from "@/integrations/lovable";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
 export const Route = createFileRoute("/auth")({
   staticData: { sitemap: false },
@@ -103,9 +104,9 @@ function Auth() {
             {error}
           </p>
         )}
-        <Link to="/" className="mt-6 inline-block text-sm text-brand">
+        <a href={`${STOREFRONT_ORIGIN}/`} className="mt-6 inline-block text-sm text-brand">
           ← পেজে ফিরে যান
-        </Link>
+        </a>
       </div>
     </div>
   );

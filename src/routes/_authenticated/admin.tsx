@@ -38,6 +38,7 @@ import {
 import { parseContent, SLOT_LABELS } from "@/lib/site-content";
 import { resolveImageUrls } from "@/lib/site-images";
 import { toBnDigits } from "@/lib/order";
+import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
 const adminQuery = queryOptions({ queryKey: ["admin"], queryFn: () => getAdminData() });
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -94,10 +95,10 @@ function Admin() {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" asChild>
-              <Link to="/">
+              <a href={`${STOREFRONT_ORIGIN}/`}>
                 <ExternalLink />
                 পেজ দেখুন
-              </Link>
+              </a>
             </Button>
             <Button variant="outline" onClick={logout}>
               <LogOut />
