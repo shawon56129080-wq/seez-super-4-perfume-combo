@@ -476,24 +476,28 @@ function Orders({ data }: { data: AdminData }) {
                 data-testid={`courier-${o.id}`}
               >
                 {o.courier_consignment_id ? (
-                  <p>
-                    <Truck className="mr-2 inline size-4 text-brand" aria-hidden />
-                    Steadfast অর্ডার আইডি:{" "}
-                    <strong className="text-brand">{o.courier_consignment_id}</strong>
+                  <div className="rounded-lg border border-brand/40 bg-brand/10 p-4">
+                    <p className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+                      <Truck className="size-4 text-brand" aria-hidden />
+                      Steadfast অর্ডার আইডি
+                    </p>
+                    <p className="mt-1 select-all break-all text-3xl font-bold tracking-wide text-brand">
+                      {o.courier_consignment_id}
+                    </p>
                     {o.courier_tracking_code && (
-                      <>
-                        {" · "}ট্র্যাকিং:{" "}
+                      <p className="mt-3 border-t border-brand/20 pt-3 text-muted-foreground">
+                        ট্র্যাকিং কোড:{" "}
                         <a
-                          className="text-brand underline"
+                          className="break-all font-medium text-foreground underline"
                           href={courierTrackingUrl(o.courier_tracking_code)}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
                           {o.courier_tracking_code}
                         </a>
-                      </>
+                      </p>
                     )}
-                  </p>
+                  </div>
                 ) : o.status === "cancelled" ? (
                   <p className="text-muted-foreground">বাতিল অর্ডার কুরিয়ারে পাঠানো যায় না।</p>
                 ) : (
