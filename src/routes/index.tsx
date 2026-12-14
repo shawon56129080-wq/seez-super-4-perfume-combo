@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Check, Gift, Minus, Package, Plus, Truck, Wallet } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import comboAsset from "@/assets/combo.jpg.asset.json";
@@ -38,125 +38,208 @@ export const Route = createFileRoute("/")({
 });
 
 const perfumes = [
-  { name: "Vampire Blood", note: "ভ্যাম্পায়ার ব্লাড", src: vampireAsset.url },
-  { name: "Moon Monster", note: "মুন মনস্টার", src: moonAsset.url },
-  { name: "Love You – Men's", note: "লাভ ইউ – মেন'স", src: menAsset.url },
-  { name: "Love You – Women's", note: "লাভ ইউ – উইমেন'স", src: womenAsset.url },
+  { no: "০১", name: "Vampire Blood", note: "ভ্যাম্পায়ার ব্লাড", src: vampireAsset.url },
+  { no: "০২", name: "Moon Monster", note: "মুন মনস্টার", src: moonAsset.url },
+  { no: "০৩", name: "Love You — Men's", note: "লাভ ইউ — মেন'স", src: menAsset.url },
+  { no: "০৪", name: "Love You — Women's", note: "লাভ ইউ — উইমেন'স", src: womenAsset.url },
 ];
 
-const facts = [
-  { icon: Package, title: "৪ × ১০ml", text: "মোট ৪০ml" },
-  { icon: Gift, title: "ফ্রি গিফট", text: "একটি সারপ্রাইজ গিফট" },
-  { icon: Truck, title: "ফ্রি ডেলিভারি", text: "সারা বাংলাদেশে" },
-  { icon: Wallet, title: "ক্যাশ অন ডেলিভারি", text: "পণ্য হাতে পেয়ে টাকা দিন" },
+const stats = [
+  { value: "৪টি", label: "ভিন্ন পারফিউম" },
+  { value: "১০ml", label: "প্রতি পারফিউম" },
+  { value: "৪০ml", label: "মোট পরিমাণ" },
+  { value: `${toBnDigits(COMBO_PRICE_TAKA)}৳`, label: "কম্বো প্রাইস" },
 ];
+
+const promises = [
+  "সম্পূর্ণ ক্যাশ অন ডেলিভারি",
+  "সারা বাংলাদেশে ফ্রি ডেলিভারি",
+  "সাথে একটি ফ্রি সারপ্রাইজ গিফট",
+];
+
+function Eyebrow({ children }: { children: string }) {
+  return (
+    <p className="flex items-center gap-3 text-xs font-semibold tracking-[0.28em] text-brand uppercase">
+      <span className="h-px w-8 bg-brand" aria-hidden="true" />
+      {children}
+    </p>
+  );
+}
 
 function Index() {
   return (
-    <div className="min-h-screen bg-background pb-24 text-foreground md:pb-0">
-      <header className="bg-ink">
-        <div className="mx-auto flex max-w-5xl items-center justify-center px-5 py-3">
+    <div className="min-h-screen">
+      <div className="dark bg-background text-foreground">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
           <img
             src={logoAsset.url}
             alt="SEEZ — Little is Enough"
             width={615}
             height={330}
-            className="h-14 w-auto"
+            className="h-11 w-auto"
           />
-        </div>
-      </header>
+          <a
+            href="#order"
+            className="rounded-full border border-brand/60 px-4 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
+          >
+            অর্ডার করুন
+          </a>
+        </header>
 
-      <main>
-        <section className="mx-auto grid max-w-5xl items-center gap-8 px-5 pt-8 md:grid-cols-2 md:gap-14 md:pt-16">
-          <img
-            src={comboAsset.url}
-            alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
-            width={509}
-            height={684}
-            fetchPriority="high"
-            className="aspect-[3/4] w-full rounded-3xl object-cover shadow-soft"
-          />
+        <main className="mx-auto grid max-w-5xl gap-10 px-5 pt-8 pb-14 md:grid-cols-2 md:items-center md:gap-14 md:pt-14 md:pb-20">
           <div>
-            <p className="text-sm font-semibold tracking-[0.22em] text-muted-foreground uppercase">
-              SEEZ Super 4 Combo
-            </p>
-            <h1 className="mt-3 font-display text-4xl leading-tight font-bold md:text-5xl">
-              এক বক্সে ৪টি ভিন্ন প্রিমিয়াম পারফিউম
+            <Eyebrow>Super 4 Combo Offer</Eyebrow>
+            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.15] font-bold md:text-6xl">
+              ৪টি ভিন্ন <span className="text-brand">প্রিমিয়াম</span> পারফিউম
             </h1>
-            <p className="mt-4 text-lg text-muted-foreground">
-              প্রতিটি ১০ml, মোট ৪০ml — সাথে একটি ফ্রি সারপ্রাইজ গিফট।
+            <p className="mt-5 text-lg text-muted-foreground">
+              একটি বক্সে চারটি ভিন্ন পারফিউম — প্রতিটি ১০ml, সাথে একটি ফ্রি সারপ্রাইজ গিফট।
             </p>
-            <div className="mt-7 flex items-end gap-3">
-              <span className="font-display text-6xl leading-none font-bold">
-                ৳{toBnDigits(COMBO_PRICE_TAKA)}
-              </span>
-              <span className="mb-1 rounded-full bg-brand px-3 py-1 text-sm font-semibold text-brand-foreground">
-                ফ্রি ডেলিভারি
-              </span>
+            <div className="mt-8 flex items-center gap-5">
+              <Button
+                asChild
+                size="lg"
+                className="h-14 flex-1 rounded-md bg-brand text-base font-semibold text-brand-foreground hover:bg-brand/90 md:flex-none md:px-10"
+              >
+                <a href="#order">
+                  এখনই অর্ডার করুন <ArrowRight aria-hidden="true" />
+                </a>
+              </Button>
+              <div>
+                <p className="text-xs tracking-widest text-muted-foreground uppercase">মাত্র</p>
+                <p className="font-display text-3xl leading-none font-bold">
+                  ৳{toBnDigits(COMBO_PRICE_TAKA)}
+                </p>
+              </div>
             </div>
-            <Button
-              asChild
-              size="lg"
-              className="mt-8 hidden h-14 rounded-full bg-brand px-10 text-lg font-semibold text-brand-foreground hover:bg-brand/90 md:inline-flex"
-            >
-              <a href="#order">এখনই অর্ডার করুন</a>
-            </Button>
+            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+              {["Cash on Delivery", "Free Delivery", "Surprise Gift"].map((t) => (
+                <li key={t} className="flex items-center gap-1.5">
+                  <Check className="size-4 text-brand" aria-hidden="true" />
+                  {t}
+                </li>
+              ))}
+            </ul>
           </div>
-        </section>
 
-        <section className="mx-auto max-w-5xl px-5 pt-16 md:pt-24">
-          <h2 className="font-display text-2xl font-bold md:text-3xl">বক্সে যা যা পাচ্ছেন</h2>
-          <ul className="mt-6 grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-5">
+          <div className="relative">
+            <img
+              src={comboAsset.url}
+              alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
+              width={509}
+              height={684}
+              fetchPriority="high"
+              className="aspect-[4/5] w-full rounded-3xl border border-border object-cover"
+            />
+            <div className="absolute -top-4 right-4 flex size-20 flex-col items-center justify-center rounded-full bg-brand text-brand-foreground shadow-soft">
+              <span className="text-[0.65rem] font-semibold">একসাথে</span>
+              <span className="font-display text-3xl leading-none font-bold">৪</span>
+            </div>
+            <span className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full bg-background/85 px-3 py-1.5 text-xs backdrop-blur-sm">
+              <span className="rounded-full bg-brand px-2 py-0.5 font-semibold text-brand-foreground">
+                FREE
+              </span>
+              Surprise Gift
+            </span>
+          </div>
+
+          <ul className="grid grid-cols-2 gap-3 md:col-span-2 md:grid-cols-4">
             {perfumes.map((p) => (
-              <li key={p.name}>
+              <li
+                key={p.name}
+                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-brand/50 text-xs text-brand">
+                  {p.no}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{p.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{p.note}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:col-span-2 md:grid-cols-4">
+            {stats.map((s) => (
+              <div key={s.label} className="flex flex-col-reverse bg-card px-4 py-6 text-center">
+                <dt className="mt-1 text-sm text-muted-foreground">{s.label}</dt>
+                <dd className="font-display text-3xl font-bold text-brand">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </main>
+      </div>
+
+      <section className="bg-background px-5 py-16 text-foreground md:py-24">
+        <div className="mx-auto max-w-5xl">
+          <p className="text-center text-xs font-semibold tracking-[0.28em] text-muted-foreground uppercase">
+            The Collection
+          </p>
+          <h2 className="mt-3 text-center font-display text-4xl font-bold md:text-5xl">
+            চারটি ভিন্ন <span className="text-brand">মুড</span>
+          </h2>
+          <ul className="dark mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+            {perfumes.map((p) => (
+              <li
+                key={p.name}
+                className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground md:p-4"
+              >
+                <div className="flex items-center justify-between text-[0.65rem] tracking-widest text-muted-foreground uppercase">
+                  <span className="flex items-center gap-1.5">
+                    <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+                    10 ml · Fragrance
+                  </span>
+                  <span className="font-display text-base text-foreground/40">{p.no}</span>
+                </div>
                 <img
                   src={p.src}
                   alt={`${p.name} পারফিউম`}
                   loading="lazy"
                   width={508}
                   height={680}
-                  className="aspect-[3/4] w-full rounded-2xl object-cover"
+                  className="mt-3 aspect-[3/4] w-full rounded-xl object-cover"
                 />
-                <p className="mt-3 font-semibold">{p.name}</p>
-                <p className="text-sm text-muted-foreground">{p.note} · ১০ml</p>
+                <p className="mt-4 text-center font-semibold">{p.name}</p>
+                <p className="pb-1 text-center text-xs text-muted-foreground">{p.note}</p>
               </li>
             ))}
           </ul>
-        </section>
+        </div>
+      </section>
 
-        <section className="mx-auto max-w-5xl px-5 pt-14 md:pt-20">
-          <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:grid-cols-4">
-            {facts.map((f) => (
-              <li key={f.title} className="bg-card p-5">
-                <f.icon className="size-6" aria-hidden="true" />
-                <p className="mt-3 font-semibold">{f.title}</p>
-                <p className="text-sm text-muted-foreground">{f.text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section id="order" className="mx-auto max-w-xl scroll-mt-6 px-5 py-16 md:py-24">
-          <h2 className="font-display text-3xl font-bold">অর্ডার করুন</h2>
-          <p className="mt-2 text-muted-foreground">
-            নিচের ফর্মটি পূরণ করুন। আগে কোনো টাকা দিতে হবে না — ক্যাশ অন ডেলিভারি।
-          </p>
+      <div className="dark bg-background text-foreground">
+        <section
+          id="order"
+          className="mx-auto grid max-w-5xl scroll-mt-6 gap-10 px-5 py-16 md:grid-cols-2 md:gap-14 md:py-24"
+        >
+          <div>
+            <Eyebrow>Order Now</Eyebrow>
+            <h2 className="mt-5 font-display text-4xl leading-tight font-bold md:text-5xl">
+              আপনার কম্বো <span className="text-brand">বক্সটি</span> বুক করুন
+            </h2>
+            <ol className="mt-8 divide-y divide-border border-y border-border">
+              {promises.map((text, i) => (
+                <li key={text} className="flex items-center gap-4 py-4">
+                  <span className="text-xs text-brand">{toBnDigits(`0${i + 1}`)}</span>
+                  {text}
+                </li>
+              ))}
+            </ol>
+          </div>
           <OrderForm />
         </section>
-      </main>
 
-      <footer className="border-t border-border py-8 text-center text-sm text-muted-foreground">
-        SEEZ · Little is Enough
-      </footer>
-
-      <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background/95 p-3 backdrop-blur-sm md:hidden">
-        <Button
-          asChild
-          size="lg"
-          className="h-13 w-full rounded-full bg-brand text-base font-semibold text-brand-foreground hover:bg-brand/90"
-        >
-          <a href="#order">অর্ডার করুন · ৳{toBnDigits(COMBO_PRICE_TAKA)}</a>
-        </Button>
+        <footer className="border-t border-border px-5 py-10 text-center">
+          <img
+            src={logoAsset.url}
+            alt=""
+            loading="lazy"
+            width={615}
+            height={330}
+            className="mx-auto h-12 w-auto"
+          />
+        </footer>
       </div>
     </div>
   );
@@ -195,7 +278,10 @@ function OrderForm() {
 
   if (order.data?.ok) {
     return (
-      <div className="mt-8 rounded-3xl border border-border bg-card p-8 text-center" role="status">
+      <div
+        className="self-start rounded-2xl border border-border bg-card p-8 text-center"
+        role="status"
+      >
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand text-brand-foreground">
           <Check className="size-7" aria-hidden="true" />
         </span>
@@ -210,7 +296,24 @@ function OrderForm() {
   const failed = order.isError || order.data?.ok === false;
 
   return (
-    <form onSubmit={onSubmit} noValidate className="mt-8 space-y-5">
+    <form
+      onSubmit={onSubmit}
+      noValidate
+      className="space-y-5 self-start rounded-2xl border border-border bg-card p-5 md:p-7"
+    >
+      <div className="flex items-start justify-between border-b border-border pb-5">
+        <div>
+          <p className="text-[0.65rem] tracking-[0.25em] text-muted-foreground uppercase">
+            SEEZ Super 4 Combo
+          </p>
+          <p className="mt-1 font-display text-4xl font-bold text-brand" data-testid="order-total">
+            ৳{toBnDigits(total)}
+          </p>
+        </div>
+        <span className="rounded-sm bg-brand px-2.5 py-1 text-[0.65rem] font-bold tracking-widest text-brand-foreground uppercase">
+          Free Delivery
+        </span>
+      </div>
       <div className="space-y-2">
         <Label htmlFor="name">আপনার নাম</Label>
         <Input
@@ -222,7 +325,7 @@ function OrderForm() {
             setErrors((prev) => ({ ...prev, name: undefined }));
           }}
           aria-invalid={Boolean(errors.name)}
-          className="h-12 bg-card text-base"
+          className="h-12 bg-background text-base"
         />
         {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
       </div>
@@ -240,7 +343,7 @@ function OrderForm() {
             setErrors((prev) => ({ ...prev, phone: undefined }));
           }}
           aria-invalid={Boolean(errors.phone)}
-          className="h-12 bg-card text-base"
+          className="h-12 bg-background text-base"
         />
         {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
       </div>
@@ -257,7 +360,7 @@ function OrderForm() {
             setErrors((prev) => ({ ...prev, address: undefined }));
           }}
           aria-invalid={Boolean(errors.address)}
-          className="bg-card text-base"
+          className="bg-background text-base"
         />
         {errors.address && <p className="text-sm text-destructive">{errors.address}</p>}
       </div>
@@ -272,52 +375,21 @@ function OrderForm() {
         />
       </div>
 
-      <div className="flex items-center justify-between rounded-2xl border border-border bg-card p-4">
-        <div>
-          <p className="font-semibold">কয়টি বক্স?</p>
-          <p className="text-sm text-muted-foreground">
-            প্রতি বক্স ৳{toBnDigits(COMBO_PRICE_TAKA)}
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="rounded-full"
-            aria-label="একটি কমান"
-            disabled={quantity <= 1}
-            onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-          >
-            <Minus aria-hidden="true" />
-          </Button>
-          <span className="w-6 text-center text-lg font-semibold" aria-live="polite">
-            {toBnDigits(quantity)}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="rounded-full"
-            aria-label="একটি বাড়ান"
-            disabled={quantity >= MAX_QUANTITY}
-            onClick={() => setQuantity((q) => Math.min(MAX_QUANTITY, q + 1))}
-          >
-            <Plus aria-hidden="true" />
-          </Button>
-        </div>
+      <div className="space-y-2">
+        <Label htmlFor="quantity">অর্ডারের পরিমাণ</Label>
+        <select
+          id="quantity"
+          value={quantity}
+          onChange={(e) => setQuantity(Number(e.target.value))}
+          className="h-12 w-full rounded-md border border-input bg-background px-3 text-base outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+        >
+          {Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1).map((q) => (
+            <option key={q} value={q}>
+              {toBnDigits(q)} বক্স — ৳{toBnDigits(orderTotal(q))}
+            </option>
+          ))}
+        </select>
       </div>
-
-      <dl className="space-y-2 border-t border-border pt-5">
-        <div className="flex justify-between text-muted-foreground">
-          <dt>ডেলিভারি চার্জ</dt>
-          <dd>ফ্রি</dd>
-        </div>
-        <div className="flex justify-between text-xl font-bold">
-          <dt>মোট</dt>
-          <dd data-testid="order-total">৳{toBnDigits(total)}</dd>
-        </div>
-      </dl>
 
       {failed && (
         <p className="text-sm text-destructive" role="alert">
@@ -329,10 +401,13 @@ function OrderForm() {
         type="submit"
         size="lg"
         disabled={order.isPending}
-        className="h-14 w-full rounded-full bg-brand text-lg font-semibold text-brand-foreground hover:bg-brand/90"
+        className="h-14 w-full rounded-md bg-brand text-lg font-semibold text-brand-foreground hover:bg-brand/90"
       >
         {order.isPending ? "পাঠানো হচ্ছে…" : "অর্ডার কনফার্ম করুন"}
       </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        আগে কোনো টাকা দিতে হবে না — ক্যাশ অন ডেলিভারি
+      </p>
     </form>
   );
 }
