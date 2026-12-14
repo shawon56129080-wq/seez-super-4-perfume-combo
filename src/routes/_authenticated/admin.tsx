@@ -13,6 +13,7 @@ import {
   ShoppingBag,
   Truck,
   Pencil,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,7 @@ import {
   saveSiteSettings,
   updateOrderStatus,
   updateOrdersStatus,
+  deleteOrders,
   editOrder,
   saveCourierKeys,
   sendOrderToCourier,
@@ -55,6 +57,9 @@ import {
   ORDER_STATUS_EDGES,
   ORDER_STATUS_TONES,
   pickForCourier,
+  filterOrders,
+  selectVisibleOrders,
+  isCancelledStatus,
 } from "@/lib/order-admin";
 import { STOREFRONT_ORIGIN } from "@/lib/site-domains";
 
@@ -97,6 +102,7 @@ function Admin() {
   const { data } = useSuspenseQuery(adminQuery);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [orderSearch, setOrderSearch] = useState("");
   async function logout() {
     await qc.cancelQueries();
     qc.clear();
@@ -111,7 +117,14 @@ function Admin() {
             <p className="text-xs tracking-[0.3em] text-brand">SEEZ / CONTROL ROOM</p>
             <h1 className="mt-1 font-display text-2xl font-bold">অ্যাডমিন প্যানেল</h1>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Input
+              aria-label="অর্ডার খুঁজুন"
+              className="w-full sm:w-64"
+              placeholder="নাম, ফোন, অর্ডার বা ট্র্যাকিং আইডি"
+              value={orderSearch}
+              onChange={(e) => setOrderSearch(e.target.value)}
+            />
             <Button variant="outline" asChild>
               <a href={`${STOREFRONT_ORIGIN}/`}>
                 <ExternalLink />
@@ -164,7 +177,7 @@ function Admin() {
             </nav>
           </aside>
           <div className="min-w-0 space-y-8">
-            <Orders data={data} />
+            <Orders data={data} search={orderSearch} />
             <SettingsForm data={data} />
             <Images data={data} />
             <Products data={data} />
@@ -216,7 +229,7 @@ function useRefresh() {
   };
 }
 
-function Orders({ data }: { data: AdminData }) {
+function Orders({ data, search }: { data: AdminData; search: string }) {
   const qc = useQueryClient();
   const call = useServerFn(updateOrderStatus);
   const change = useMutation({
@@ -234,13 +247,24 @@ function Orders({ data }: { data: AdminData }) {
   });
   const [selected, setSelected] = useState<string[]>([]);
   const [progress, setProgress] = useState(0);
-  const [bulkStatus, setBulkStatus] = useState<(typeof ORDER_STATUSES)[number]>("shipped");
+  const [bulkStatus, setBulkStatus] = useState("shipped");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const orders = data.orders;
   const picked = selected.filter((id) => orders.some((o) => o.id === id));
   const chosen = picked.filter((id) => orders.some((o) => o.id === id && canSendToCourier(o)));
+  const visibleOrders = filterOrders(orders, search, statusFilter);
+  const visibleIds = visibleOrders.map((order) => order.id);
   const callMany = useServerFn(updateOrdersStatus);
   const changeMany = useMutation({
     mutationFn: callMany,
+    onSuccess: () => {
+      setSelected([]);
+      return qc.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+  const removeMany = useServerFn(deleteOrders);
+  const deleteSelected = useMutation({
+    mutationFn: removeMany,
     onSuccess: () => {
       setSelected([]);
       return qc.invalidateQueries({ queryKey: ["admin"] });
@@ -271,7 +295,7 @@ function Orders({ data }: { data: AdminData }) {
     onSuccess: (result) => setSelected(result.failed.map((f) => f.id)),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
-  const busy = send.isPending || bulk.isPending || changeMany.isPending;
+  const busy = send.isPending || bulk.isPending || changeMany.isPending || deleteSelected.isPending;
   const newCount = orders.filter((o) => o.status === "new").length;
   return (
     <Section id="orders" title="অর্ডার" subtitle="সর্বশেষ ২০০টি অর্ডার — ক্যাশ অন ডেলিভারি">
@@ -280,7 +304,10 @@ function Orders({ data }: { data: AdminData }) {
           দেখানো হচ্ছে <strong className="text-brand">{toBnDigits(orders.length)}</strong> · নতুন{" "}
           <strong className="text-brand">{toBnDigits(newCount)}</strong>
         </p>
-        <Button variant="outline" onClick={() => qc.invalidateQueries({ queryKey: ["admin"] })}>
+        <Button
+          variant="outline"
+          onClick={() => qc.refetchQueries({ queryKey: ["admin"], exact: true, type: "active" })}
+        >
           <RefreshCw />
           রিফ্রেশ
         </Button>
@@ -291,10 +318,40 @@ function Orders({ data }: { data: AdminData }) {
         data-testid="bulk-bar"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-muted-foreground">একসাথে বাছাই:</span>
+          <span className="text-muted-foreground">অর্ডার বাছাই:</span>
           {BULK_PICK_SIZES.map((size) => (
             <Button
-              key={size}
+              key={`first-${size}`}
+              variant="outline"
+              size="sm"
+              disabled={busy || !visibleIds.length}
+              onClick={() =>
+                setSelected((ids) => selectVisibleOrders(visibleIds, ids, "first", size))
+              }
+            >
+              প্রথম {toBnDigits(size)}টি
+            </Button>
+          ))}
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || !visibleIds.length}
+            onClick={() => setSelected((ids) => selectVisibleOrders(visibleIds, ids, "all"))}
+          >
+            সব দেখানো বাছাই
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={busy || !visibleIds.length}
+            onClick={() => setSelected((ids) => selectVisibleOrders(visibleIds, ids, "invert"))}
+          >
+            বাছাই উল্টান
+          </Button>
+          <span className="text-muted-foreground">কুরিয়ারে পাঠানোর জন্য:</span>
+          {BULK_PICK_SIZES.map((size) => (
+            <Button
+              key={`courier-${size}`}
               variant="outline"
               size="sm"
               disabled={busy}
@@ -310,6 +367,18 @@ function Orders({ data }: { data: AdminData }) {
             onClick={() => setSelected([])}
           >
             বাছাই মুছুন
+          </Button>
+          <Button
+            variant="destructive"
+            size="sm"
+            disabled={busy || !picked.length}
+            onClick={() => {
+              if (window.confirm(`বাছাই করা ${picked.length}টি অর্ডার মুছে ফেলবেন?`))
+                deleteSelected.mutate({ data: { ids: picked } });
+            }}
+          >
+            <Trash2 />
+            বাছাই করা মুছে ফেলুন
           </Button>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -336,12 +405,15 @@ function Orders({ data }: { data: AdminData }) {
           <Label htmlFor="bulk-status">বাছাই করা {toBnDigits(picked.length)}টির অবস্থা</Label>
           <select
             id="bulk-status"
-            className={`h-11 rounded-md border px-3 text-sm font-semibold ${ORDER_STATUS_TONES[bulkStatus]}`}
-            value={bulkStatus}
+            className={`h-11 rounded-md border px-3 text-sm font-semibold ${ORDER_STATUS_TONES[ORDER_STATUSES.includes(bulkStatus as (typeof ORDER_STATUSES)[number]) ? (bulkStatus as (typeof ORDER_STATUSES)[number]) : "new"]}`}
+            value={
+              ORDER_STATUSES.includes(bulkStatus as (typeof ORDER_STATUSES)[number])
+                ? bulkStatus
+                : "custom"
+            }
             disabled={busy}
             onChange={(e) => {
-              const status = ORDER_STATUSES.find((s) => s === e.target.value);
-              if (status) setBulkStatus(status);
+              setBulkStatus(e.target.value === "custom" ? "" : e.target.value);
             }}
           >
             {ORDER_STATUSES.map((s) => (
@@ -349,10 +421,23 @@ function Orders({ data }: { data: AdminData }) {
                 {ORDER_STATUS_LABELS[s]}
               </option>
             ))}
+            <option value="custom" className="bg-background text-foreground">
+              নিজস্ব অবস্থা লিখুন
+            </option>
           </select>
+          {!ORDER_STATUSES.includes(bulkStatus as (typeof ORDER_STATUSES)[number]) && (
+            <Input
+              aria-label="নিজস্ব অবস্থা"
+              className="w-48"
+              maxLength={80}
+              placeholder="অবস্থা লিখুন"
+              value={bulkStatus}
+              onChange={(e) => setBulkStatus(e.target.value)}
+            />
+          )}
           <Button
             variant="outline"
-            disabled={busy || !picked.length}
+            disabled={busy || !picked.length || !bulkStatus.trim()}
             onClick={() => changeMany.mutate({ data: { ids: picked, status: bulkStatus } })}
           >
             {changeMany.isPending ? "বদলানো হচ্ছে…" : "একসাথে বদলান"}
@@ -366,6 +451,19 @@ function Orders({ data }: { data: AdminData }) {
         {changeMany.isSuccess && (
           <p className="text-status-delivered" role="status">
             {toBnDigits(changeMany.data.changed)}টি অর্ডারের অবস্থা বদলানো হয়েছে।
+          </p>
+        )}
+        {deleteSelected.isError && (
+          <p className="text-destructive" role="alert">
+            {deleteSelected.error instanceof Error
+              ? deleteSelected.error.message
+              : "অর্ডার মুছে ফেলা যায়নি।"}
+          </p>
+        )}
+        {deleteSelected.isSuccess && (
+          <p className="text-status-delivered" role="status">
+            {toBnDigits(deleteSelected.data.deleted)}টি অর্ডার মুছে ফেলা হয়েছে। কুরিয়ারে পাঠানো অর্ডার
+            মুছে ফেলা হয়নি।
           </p>
         )}
         {bulk.isError && (
@@ -396,16 +494,29 @@ function Orders({ data }: { data: AdminData }) {
           </div>
         )}
       </div>
-      <ul className="mb-5 flex flex-wrap gap-2 text-xs" aria-label="অবস্থার রং">
+      <div className="mb-5 flex flex-wrap items-center gap-2" aria-label="অবস্থা অনুযায়ী ফিল্টার">
+        <Button
+          size="sm"
+          variant={statusFilter === null ? "default" : "outline"}
+          onClick={() => setStatusFilter(null)}
+        >
+          সব অর্ডার
+        </Button>
         {ORDER_STATUSES.map((s) => (
-          <li key={s} className={`rounded-full border px-3 py-1 ${ORDER_STATUS_TONES[s]}`}>
+          <Button
+            key={s}
+            size="sm"
+            variant="outline"
+            aria-pressed={statusFilter === s}
+            className={statusFilter === s ? ORDER_STATUS_TONES[s] : ""}
+            onClick={() => setStatusFilter(s)}
+          >
             {ORDER_STATUS_LABELS[s]}
-          </li>
+          </Button>
         ))}
-      </ul>
+      </div>
       <p className="mb-5 text-sm text-muted-foreground">
-        {toBnDigits(ORDER_KEEP_DAYS)} দিনের বেশি পুরোনো অর্ডার প্রতি রাতে নিজে থেকে স্থায়ীভাবে মুছে
-        যায়।
+        {toBnDigits(ORDER_KEEP_DAYS)} দিনের বেশি পুরোনো অর্ডার প্রতি রাতে নিজে থেকে স্থায়ীভাবে মুছে যায়।
       </p>
       {!orders.length && (
         <p className="py-8 text-center text-muted-foreground">
@@ -413,8 +524,9 @@ function Orders({ data }: { data: AdminData }) {
         </p>
       )}
       <div className="space-y-3">
-        {orders.map((o) => {
+        {visibleOrders.map((o) => {
           const status = ORDER_STATUSES.find((s) => s === o.status) ?? "new";
+          const orderNumber = orders.findIndex((order) => order.id === o.id) + 1;
           return (
             <article
               key={o.id}
@@ -440,38 +552,35 @@ function Orders({ data }: { data: AdminData }) {
                     }
                     {o.customer_name}{" "}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">
-                      #{o.id.slice(0, 8)}
+                      #{toBnDigits(orderNumber)} · {o.id.slice(0, 8)}
                     </span>
                   </p>
-                  <a className="mt-1 inline-block text-brand" href={`tel:${o.phone}`}>
-                    {o.phone}
-                  </a>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <a className="text-brand" href={`tel:${o.phone}`}>
+                      {o.phone}
+                    </a>
+                    <CopyPhoneButton phone={o.phone} />
+                  </div>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
                     {o.address}
                   </p>
-                  <p className="mt-3 text-sm">
-                    {toBnDigits(o.quantity)} বক্স · ৳{toBnDigits(o.total_taka)} ·{" "}
+                  <p className="mt-2 text-xs text-muted-foreground">
                     {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
+                  </p>
+                  <p className="mt-2 text-sm">
+                    {toBnDigits(o.quantity)} বক্স · Total = {o.total_taka}
                   </p>
                 </div>
                 <div>
-                  <Label htmlFor={`status-${o.id}`}>অর্ডারের অবস্থা</Label>
-                  <select
-                    id={`status-${o.id}`}
-                    className={`${selectClass} mt-2 font-semibold ${ORDER_STATUS_TONES[status]}`}
-                    value={o.status}
+                  <OrderStatusControl
+                    key={`${o.id}-${o.status}`}
+                    id={o.id}
+                    status={o.status}
                     disabled={change.isPending}
-                    onChange={(e) => {
-                      const status = ORDER_STATUSES.find((s) => s === e.target.value);
-                      if (status) change.mutate({ data: { id: o.id, status } });
-                    }}
-                  >
-                    {ORDER_STATUSES.map((s) => (
-                      <option key={s} value={s} className="bg-background text-foreground">
-                        {ORDER_STATUS_LABELS[s]}
-                      </option>
-                    ))}
-                  </select>
+                    onSave={(nextStatus) =>
+                      change.mutate({ data: { id: o.id, status: nextStatus } })
+                    }
+                  />
                 </div>
               </div>
               <div
@@ -501,7 +610,7 @@ function Orders({ data }: { data: AdminData }) {
                       </p>
                     )}
                   </div>
-                ) : o.status === "cancelled" ? (
+                ) : isCancelledStatus(o.status) ? (
                   <p className="text-muted-foreground">বাতিল অর্ডার কুরিয়ারে পাঠানো যায় না।</p>
                 ) : (
                   <>
@@ -541,10 +650,120 @@ function Orders({ data }: { data: AdminData }) {
           );
         })}
       </div>
+      {visibleOrders.length === 0 && orders.length > 0 && (
+        <p className="py-8 text-center text-muted-foreground">
+          এই খোঁজ বা অবস্থার সঙ্গে কোনো অর্ডার মেলেনি।
+        </p>
+      )}
       <Feedback error={change.error} success={change.isSuccess} />
     </Section>
   );
 }
+
+function OrderStatusControl({
+  id,
+  status,
+  disabled,
+  onSave,
+}: {
+  id: string;
+  status: string;
+  disabled: boolean;
+  onSave: (status: string) => void;
+}) {
+  const isKnownStatus = ORDER_STATUSES.some((item) => item === status);
+  const [customMode, setCustomMode] = useState(!isKnownStatus);
+  const [customStatus, setCustomStatus] = useState(isKnownStatus ? "" : status);
+  return (
+    <div>
+      <Label htmlFor={`status-${id}`}>অর্ডারের অবস্থা</Label>
+      <select
+        id={`status-${id}`}
+        className={`${selectClass} mt-2 font-semibold ${ORDER_STATUS_TONES[isKnownStatus ? (status as (typeof ORDER_STATUSES)[number]) : "new"]}`}
+        value={customMode ? "custom" : status}
+        disabled={disabled}
+        onChange={(e) => {
+          if (e.target.value === "custom") {
+            setCustomMode(true);
+            setCustomStatus("");
+          } else {
+            setCustomMode(false);
+            setCustomStatus("");
+            onSave(e.target.value);
+          }
+        }}
+      >
+        {ORDER_STATUSES.map((item) => (
+          <option key={item} value={item} className="bg-background text-foreground">
+            {ORDER_STATUS_LABELS[item]}
+          </option>
+        ))}
+        <option value="custom" className="bg-background text-foreground">
+          নিজস্ব অবস্থা লিখুন
+        </option>
+      </select>
+      {customMode && (
+        <div className="mt-2 space-y-2">
+          <Input
+            aria-label="নিজস্ব অবস্থা"
+            maxLength={80}
+            placeholder="অবস্থা লিখুন"
+            value={customStatus}
+            disabled={disabled}
+            onChange={(e) => setCustomStatus(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (customStatus.trim()) onSave(customStatus.trim());
+              }
+            }}
+          />
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={disabled || !customStatus.trim()}
+            onClick={() => onSave(customStatus.trim())}
+          >
+            অবস্থা সেভ করুন
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CopyPhoneButton({ phone }: { phone: string }) {
+  const [copied, setCopied] = useState(false);
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(phone);
+            setFailed(false);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1500);
+          } catch {
+            setCopied(false);
+            setFailed(true);
+          }
+        }}
+      >
+        {copied ? "Copied" : "Copy"}
+      </Button>
+      {failed && (
+        <span className="text-xs text-destructive" role="alert">
+          কপি করা যায়নি
+        </span>
+      )}
+    </span>
+  );
+}
+
 function OrderEdit({
   order,
 }: {
@@ -661,8 +880,8 @@ function OrderEdit({
       </div>
       {order.courier_consignment_id ? (
         <p className="text-status-new">
-          এই অর্ডারটি আগেই Steadfast-এ পাঠানো হয়েছে। এখানে বদলালে শুধু আপনার প্যানেলে বদলাবে;
-          পার্সেলের তথ্য ও টাকা বদলাতে Steadfast প্যানেলেও ঠিক করুন।
+          এই অর্ডারটি আগেই Steadfast-এ পাঠানো হয়েছে। এখানে বদলালে শুধু আপনার প্যানেলে বদলাবে; পার্সেলের
+          তথ্য ও টাকা বদলাতে Steadfast প্যানেলেও ঠিক করুন।
         </p>
       ) : (
         <p className="text-muted-foreground">
@@ -882,12 +1101,12 @@ function SettingsForm({ data }: { data: AdminData }) {
             onChange={(e) => setPixel(e.target.value.trim())}
           />
           <p className="mt-2 text-sm text-muted-foreground">
-            খালি রাখলে Pixel বন্ধ। অনুমতি অনুযায়ী PageView ও সফল কম্বো অর্ডারের Purchase পাঠানোর
-            ব্যবস্থা থাকবে।
+            খালি রাখলে Pixel বন্ধ। অনুমতি অনুযায়ী PageView ও সফল কম্বো অর্ডারের Purchase পাঠানোর ব্যবস্থা
+            থাকবে।
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            Conversions API: Meta সংযোগের অপেক্ষায়। গোপন Access Token এখানে লিখবেন না; এটি পেজে
-            কখনো প্রকাশ করা হবে না।
+            Conversions API: Meta সংযোগের অপেক্ষায়। গোপন Access Token এখানে লিখবেন না; এটি পেজে কখনো
+            প্রকাশ করা হবে না।
           </p>
         </div>
         <Button

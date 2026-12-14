@@ -10,9 +10,14 @@ export type AdminOrder = {
 };
 
 /** An order can go to the courier once: not cancelled, not booked and not mid-booking. */
+export function isCancelledStatus(status: string): boolean {
+  const normalized = status.trim().toLocaleLowerCase();
+  return normalized === "cancelled" || normalized === "বাতিল";
+}
+
 export function canSendToCourier(order: AdminOrder): boolean {
   return (
-    order.status !== "cancelled" &&
+    !isCancelledStatus(order.status) &&
     !order.courier_consignment_id &&
     order.courier_status !== "sending"
   );
@@ -26,6 +31,54 @@ export function pickForCourier(orders: readonly AdminOrder[], count: number): st
     .filter(canSendToCourier)
     .slice(0, Math.max(0, count))
     .map((order) => order.id);
+}
+
+export function filterOrders<
+  T extends {
+    id: string;
+    customer_name: string;
+    phone: string;
+    address: string;
+    status: string;
+    courier_consignment_id: string | null;
+    courier_tracking_code: string | null;
+  },
+>(orders: readonly T[], search: string, status: string | null): T[] {
+  const query = search.trim().toLocaleLowerCase();
+  return orders.filter((order) => {
+    if (status && order.status !== status) return false;
+    if (!query) return true;
+    return [
+      order.customer_name,
+      order.phone,
+      order.id,
+      order.status,
+      order.address,
+      order.courier_consignment_id ?? "",
+      order.courier_tracking_code ?? "",
+    ].some((value) => value.toLocaleLowerCase().includes(query));
+  });
+}
+
+export function selectVisibleOrders(
+  visibleIds: readonly string[],
+  selectedIds: readonly string[],
+  action: "all" | "invert" | "first",
+  count = visibleIds.length,
+): string[] {
+  const selected = new Set(selectedIds);
+  if (action === "all") {
+    for (const id of visibleIds) selected.add(id);
+  } else if (action === "invert") {
+    for (const id of visibleIds) {
+      if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+    }
+  } else {
+    for (const id of visibleIds) selected.delete(id);
+    for (const id of visibleIds.slice(0, Math.max(0, count))) selected.add(id);
+  }
+  return [...selected];
 }
 
 /** Orders older than this many days are removed for good by the nightly clean-up. */

@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES, ORDER_STATUSES } from "./site";
+import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES } from "./site";
 import { orderEditSchema } from "./order";
 import { mediaNameSchema, productSchema, settingsSchema } from "./site-content";
 
@@ -48,7 +48,7 @@ export const getAdminData = createServerFn({ method: "GET" })
 export const updateOrderStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
-    z.object({ id: z.string().uuid(), status: z.enum(ORDER_STATUSES) }).parse(d),
+    z.object({ id: z.string().uuid(), status: z.string().trim().min(1).max(80) }).parse(d),
   )
   .handler(async ({ context, data }) => {
     const { data: allowed } = await context.supabase.rpc("has_role", {
@@ -68,7 +68,10 @@ export const updateOrdersStatus = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
     z
-      .object({ ids: z.array(z.string().uuid()).min(1).max(200), status: z.enum(ORDER_STATUSES) })
+      .object({
+        ids: z.array(z.string().uuid()).min(1).max(200),
+        status: z.string().trim().min(1).max(80),
+      })
       .parse(d),
   )
   .handler(async ({ context, data }) => {
@@ -84,6 +87,27 @@ export const updateOrdersStatus = createServerFn({ method: "POST" })
       .select("id");
     if (error) throw new Error("অর্ডার আপডেট হয়নি।");
     return { ok: true, changed: rows.length };
+  });
+
+export const deleteOrders = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("orders")
+      .delete()
+      .in("id", data.ids)
+      .is("courier_consignment_id", null)
+      .or("courier_status.is.null,courier_status.neq.sending")
+      .select("id");
+    if (error) throw new Error("অর্ডার মুছে ফেলা যায়নি।");
+    return { ok: true as const, deleted: rows.length };
   });
 
 const courierKeySchema = z.string().trim().min(8).max(200).regex(/^\S+$/);
