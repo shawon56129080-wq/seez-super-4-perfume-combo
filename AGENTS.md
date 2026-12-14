@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Order pricing, phone validation and the order form schema live in `src/lib/order.ts`; UI and the server function both import from there so the price is defined once.
+- Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
+- The page is a single Bengali landing page for ad traffic: keep it one route, mobile-first, with the order form on the page.
