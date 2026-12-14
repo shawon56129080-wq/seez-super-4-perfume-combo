@@ -123,6 +123,10 @@
   --whatsapp: oklch(0.77 0.2 150);
   --messenger: oklch(0.56 0.24 262);
   --chat-foreground: oklch(1 0 0);
+  --gold-light: oklch(0.9 0.11 90);
+  --gold: oklch(0.82 0.14 82);
+  --gold-deep: oklch(0.7 0.14 72);
+  --gold-thread: oklch(0.97 0.06 95);
 }
 
 .dark {
@@ -179,4 +183,20 @@
   html {
     scroll-behavior: smooth;
   }
+}
+
+@utility bg-gold-threads {
+  background-color: var(--gold);
+  background-image:
+    repeating-linear-gradient(
+      115deg,
+      color-mix(in oklab, var(--gold-thread) 55%, transparent) 0 1px,
+      transparent 1px 14px
+    ),
+    repeating-linear-gradient(
+      65deg,
+      color-mix(in oklab, var(--gold-deep) 35%, transparent) 0 1px,
+      transparent 1px 22px
+    ),
+    linear-gradient(135deg, var(--gold-light), var(--gold) 45%, var(--gold-deep));
 }

@@ -1,6 +1,7 @@
 # Current work
 
-- Chat buttons moved from the footer to floating right-side logo buttons with a pulsing highlight and an order note. WhatsApp automation requested, to be added gradually: waits on the owner's choice of what to automate and a WhatsApp Business connection.
+- Chat buttons are floating right-side logo buttons (verified). WhatsApp automation paused at the owner's request; nothing connected.
+- Golden thread-textured background for the collection/products area and small 9:16 video cards: verified on phone and computer in preview.
 
 - WhatsApp and Messenger contact buttons verified on desktop/mobile in preview; Messenger username seezperfume resolved from the supplied Facebook share link. Messenger button opens the correct destination in a new tab (external service stubbed; no message sent); real Messenger conversation requires the owner's signed-in check. Hostinger deployment remains separate and unverified.
 

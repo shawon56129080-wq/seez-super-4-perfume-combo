@@ -216,102 +216,112 @@ function Index() {
         </main>
       </div>
 
-      <section className="bg-background px-5 py-16 text-foreground md:py-24">
-        <div className="mx-auto max-w-5xl">
-          <p className="text-center text-xs font-semibold tracking-[0.28em] text-muted-foreground uppercase">
-            The Collection
-          </p>
-          <h2 className="mt-3 text-center font-display text-4xl font-bold md:text-5xl">
-            {content.collectionTitle === "চারটি ভিন্ন মুড" ? (
-              <>
-                চারটি ভিন্ন <span className="text-brand">মুড</span>
-              </>
-            ) : (
-              content.collectionTitle
-            )}
-          </h2>
-          <ul className="dark mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
-            {perfumes.map((p) => (
-              <li
-                key={p.name}
-                className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground md:p-4"
-              >
-                <div className="flex items-center justify-between text-[0.65rem] tracking-widest text-muted-foreground uppercase">
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
-                    10 ml · Fragrance
+      <div className="bg-gold-threads text-foreground">
+        <section className="px-5 py-16 md:py-24">
+          <div className="mx-auto max-w-5xl">
+            <p className="text-center text-xs font-semibold tracking-[0.28em] text-foreground/70 uppercase">
+              The Collection
+            </p>
+            <h2 className="mt-3 text-center font-display text-4xl font-bold md:text-5xl">
+              {content.collectionTitle === "চারটি ভিন্ন মুড" ? (
+                <>
+                  চারটি ভিন্ন{" "}
+                  <span className="underline decoration-foreground/50 decoration-2 underline-offset-8">
+                    মুড
                   </span>
-                  <span className="font-display text-base text-foreground/40">{p.no}</span>
-                </div>
-                <img
-                  src={p.src}
-                  alt={`${p.name} পারফিউম`}
-                  loading="lazy"
-                  width={508}
-                  height={680}
-                  className="mt-3 aspect-[3/4] w-full rounded-xl object-cover"
-                />
-                <p className="mt-4 text-center font-semibold">{p.name}</p>
-                <p className="pb-1 text-center text-xs text-muted-foreground">{p.note}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {(catalog.products.length > 0 || catalog.videos.length > 0) && (
-        <section className="mx-auto max-w-5xl space-y-10 px-5 py-16">
-          {catalog.products.length > 0 && (
-            <div>
-              <h2 className="font-display text-3xl font-bold">আরও পণ্য</h2>
-              <div className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
-                {catalog.products.map((p) => (
-                  <article
-                    key={p.id}
-                    className="overflow-hidden rounded-xl border border-border p-3"
-                  >
-                    {p.image_path && (
-                      <img
-                        src={`/api/site-image/${p.image_path}`}
-                        alt={p.name}
-                        width={300}
-                        height={400}
-                        loading="lazy"
-                        className="aspect-[3/4] w-full rounded-lg object-cover"
-                      />
-                    )}
-                    <p className="mt-3 text-xs text-muted-foreground">
-                      {catalog.categories.find((c) => c.id === p.category_id)?.name}
-                    </p>
-                    <h3 className="mt-1 font-semibold">{p.name}</h3>
-                    <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
-                    <p className="mt-3 font-semibold">৳{toBnDigits(p.price_taka)}</p>
-                  </article>
-                ))}
-              </div>
-            </div>
-          )}
-          {catalog.videos.length > 0 && (
-            <div>
-              <h2 className="font-display text-3xl font-bold">ভিডিও</h2>
-              <div className="mt-8 grid gap-6 md:grid-cols-2">
-                {catalog.videos.map((v) => (
-                  <article key={v.id}>
-                    <video
-                      controls
-                      preload="none"
-                      playsInline
-                      src={`/api/site-video/${v.file_path}`}
-                      className="aspect-video w-full rounded-xl bg-card"
-                    />
-                    <h3 className="mt-3 font-semibold">{v.title}</h3>
-                  </article>
-                ))}
-              </div>
-            </div>
-          )}
+                </>
+              ) : (
+                content.collectionTitle
+              )}
+            </h2>
+            <ul className="dark mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+              {perfumes.map((p) => (
+                <li
+                  key={p.name}
+                  className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground md:p-4"
+                >
+                  <div className="flex items-center justify-between text-[0.65rem] tracking-widest text-muted-foreground uppercase">
+                    <span className="flex items-center gap-1.5">
+                      <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+                      10 ml · Fragrance
+                    </span>
+                    <span className="font-display text-base text-foreground/40">{p.no}</span>
+                  </div>
+                  <img
+                    src={p.src}
+                    alt={`${p.name} পারফিউম`}
+                    loading="lazy"
+                    width={508}
+                    height={680}
+                    className="mt-3 aspect-[3/4] w-full rounded-xl object-cover"
+                  />
+                  <p className="mt-4 text-center font-semibold">{p.name}</p>
+                  <p className="pb-1 text-center text-xs text-muted-foreground">{p.note}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         </section>
-      )}
+
+        {(catalog.products.length > 0 || catalog.videos.length > 0) && (
+          <section className="mx-auto max-w-5xl space-y-14 px-5 pb-16 md:pb-24">
+            {catalog.products.length > 0 && (
+              <div>
+                <h2 className="font-display text-3xl font-bold">আরও পণ্য</h2>
+                <div className="dark mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+                  {catalog.products.map((p) => (
+                    <article
+                      key={p.id}
+                      className="overflow-hidden rounded-2xl bg-card p-3 text-card-foreground"
+                    >
+                      {p.image_path && (
+                        <img
+                          src={`/api/site-image/${p.image_path}`}
+                          alt={p.name}
+                          width={300}
+                          height={400}
+                          loading="lazy"
+                          className="aspect-[3/4] w-full rounded-lg object-cover"
+                        />
+                      )}
+                      <p className="mt-3 text-xs text-muted-foreground">
+                        {catalog.categories.find((c) => c.id === p.category_id)?.name}
+                      </p>
+                      <h3 className="mt-1 font-semibold">{p.name}</h3>
+                      <p className="mt-2 text-sm text-muted-foreground">{p.description}</p>
+                      <p className="mt-3 font-semibold">৳{toBnDigits(p.price_taka)}</p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+            {catalog.videos.length > 0 && (
+              <div>
+                <h2 className="text-center font-display text-3xl font-bold">ভিডিও</h2>
+                <div className="dark mt-8 flex flex-wrap justify-center gap-4">
+                  {catalog.videos.map((v) => (
+                    <article
+                      key={v.id}
+                      className="w-[calc(50%-0.5rem)] rounded-2xl bg-card p-2 text-card-foreground shadow-soft sm:w-48"
+                    >
+                      <video
+                        controls
+                        preload="none"
+                        playsInline
+                        src={`/api/site-video/${v.file_path}`}
+                        className="aspect-[9/16] w-full rounded-xl bg-background object-cover"
+                      />
+                      <h3 className="truncate px-1 pt-3 pb-1 text-center text-sm font-semibold">
+                        {v.title}
+                      </h3>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
       <div className="dark bg-background text-foreground">
         <section
           id="order"
