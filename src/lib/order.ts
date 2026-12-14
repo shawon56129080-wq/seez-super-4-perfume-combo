@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const COMBO_PRICE_TAKA = 799;
 export const MAX_QUANTITY = 10;
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
@@ -10,9 +9,9 @@ export function toBnDigits(value: number | string): string {
   return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
-/** Total for a number of combo boxes; delivery is free everywhere. */
-export function orderTotal(quantity: number): number {
-  return COMBO_PRICE_TAKA * quantity;
+/** Total for a number of combo boxes at the current combo price; delivery is free everywhere. */
+export function orderTotal(quantity: number, priceTaka: number): number {
+  return priceTaka * quantity;
 }
 
 /** Accepts Bengali or Latin digits, spaces, dashes and a +88 prefix; returns 01XXXXXXXXX or null. */

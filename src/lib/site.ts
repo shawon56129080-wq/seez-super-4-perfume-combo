@@ -1,0 +1,49 @@
+/** Things the owner can change from the admin panel, shared by the page, the admin panel and the server. */
+export const DEFAULT_PRICE_TAKA = 799;
+
+export const IMAGE_SLOTS = ["combo", "vampire", "moon", "men", "women"] as const;
+export type ImageSlot = (typeof IMAGE_SLOTS)[number];
+
+export const IMAGE_BUCKET = "site-images";
+/** Stored file names look like "combo-1765675200000.jpg"; nothing else is ever served. */
+export const IMAGE_NAME_RE = /^(combo|vampire|moon|men|women)-\d{10,16}\.(jpg|png|webp)$/;
+
+export const IMAGE_EXTENSIONS: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+
+export type SiteImages = Partial<Record<ImageSlot, string>>;
+export type SiteSettings = { priceTaka: number; images: SiteImages };
+
+export const DEFAULT_SETTINGS: SiteSettings = { priceTaka: DEFAULT_PRICE_TAKA, images: {} };
+
+/** Keeps only well-formed uploaded file names, one per slot. */
+export function parseImages(value: unknown): SiteImages {
+  const images: SiteImages = {};
+  if (value === null || typeof value !== "object") return images;
+  const record = value as Record<string, unknown>;
+  for (const slot of IMAGE_SLOTS) {
+    const name = record[slot];
+    if (typeof name === "string" && IMAGE_NAME_RE.test(name) && name.startsWith(`${slot}-`)) {
+      images[slot] = name;
+    }
+  }
+  return images;
+}
+
+export function uploadedImageUrl(name: string): string {
+  return `/api/site-image/${name}`;
+}
+
+export const ORDER_STATUSES = ["new", "confirmed", "shipped", "delivered", "cancelled"] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  new: "নতুন",
+  confirmed: "কনফার্মড",
+  shipped: "পাঠানো হয়েছে",
+  delivered: "ডেলিভারড",
+  cancelled: "বাতিল",
+};

@@ -1,55 +1,61 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
-import comboAsset from "@/assets/combo.jpg.asset.json";
 import logoAsset from "@/assets/logo.png.asset.json";
-import menAsset from "@/assets/love-you-men.jpg.asset.json";
-import womenAsset from "@/assets/love-you-women.jpg.asset.json";
-import moonAsset from "@/assets/moon-monster.jpg.asset.json";
-import vampireAsset from "@/assets/vampire-blood.jpg.asset.json";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { COMBO_PRICE_TAKA, MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
+import { MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
 import { placeOrder } from "@/lib/order.functions";
+import { DEFAULT_PRICE_TAKA } from "@/lib/site";
+import { siteSettingsQuery } from "@/lib/site.functions";
+import { resolveImageUrls } from "@/lib/site-images";
 
-const TITLE = "SEEZ Super 4 Combo — ৪টি প্রিমিয়াম পারফিউম মাত্র ৭৯৯ টাকায়";
+const title = (priceTaka: number) =>
+  `SEEZ Super 4 Combo — ৪টি প্রিমিয়াম পারফিউম মাত্র ${toBnDigits(priceTaka)} টাকায়`;
 const DESCRIPTION =
   "এক বক্সে ৪টি ভিন্ন প্রিমিয়াম পারফিউম (প্রতিটি ১০ml), সাথে ফ্রি সারপ্রাইজ গিফট। সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি।";
 
 export const Route = createFileRoute("/")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(siteSettingsQuery),
   component: Index,
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "product" },
-      { property: "og:url", content: "/" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [{ rel: "canonical", href: "/" }],
-  }),
+  errorComponent: PageError,
+  notFoundComponent: () => null,
+  head: ({ loaderData }) => {
+    const TITLE = title(loaderData?.priceTaka ?? DEFAULT_PRICE_TAKA);
+    return {
+      meta: [
+        { title: TITLE },
+        { name: "description", content: DESCRIPTION },
+        { property: "og:title", content: TITLE },
+        { property: "og:description", content: DESCRIPTION },
+        { property: "og:type", content: "product" },
+        { property: "og:url", content: "/" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [{ rel: "canonical", href: "/" }],
+    };
+  },
 });
 
-const perfumes = [
-  { no: "০১", name: "Vampire Blood", note: "ভ্যাম্পায়ার ব্লাড", src: vampireAsset.url },
-  { no: "০২", name: "Moon Monster", note: "মুন মনস্টার", src: moonAsset.url },
-  { no: "০৩", name: "Love You — Men's", note: "লাভ ইউ — মেন'স", src: menAsset.url },
-  { no: "০৪", name: "Love You — Women's", note: "লাভ ইউ — উইমেন'স", src: womenAsset.url },
-];
+function PageError() {
+  return (
+    <div className="dark flex min-h-screen items-center justify-center bg-background px-5 text-center text-foreground">
+      <p>পেজটি লোড হয়নি। অনুগ্রহ করে রিফ্রেশ করুন।</p>
+    </div>
+  );
+}
 
-const stats = [
-  { value: "৪টি", label: "ভিন্ন পারফিউম" },
-  { value: "১০ml", label: "প্রতি পারফিউম" },
-  { value: "৪০ml", label: "মোট পরিমাণ" },
-  { value: `${toBnDigits(COMBO_PRICE_TAKA)}৳`, label: "কম্বো প্রাইস" },
-];
+const perfumeList = [
+  { no: "০১", name: "Vampire Blood", note: "ভ্যাম্পায়ার ব্লাড", slot: "vampire" },
+  { no: "০২", name: "Moon Monster", note: "মুন মনস্টার", slot: "moon" },
+  { no: "০৩", name: "Love You — Men's", note: "লাভ ইউ — মেন'স", slot: "men" },
+  { no: "০৪", name: "Love You — Women's", note: "লাভ ইউ — উইমেন'স", slot: "women" },
+] as const;
 
 const promises = [
   "সম্পূর্ণ ক্যাশ অন ডেলিভারি",
@@ -67,6 +73,17 @@ function Eyebrow({ children }: { children: string }) {
 }
 
 function Index() {
+  const { data: settings } = useSuspenseQuery(siteSettingsQuery);
+  const price = settings.priceTaka;
+  const imageUrls = resolveImageUrls(settings.images);
+  const perfumes = perfumeList.map((p) => ({ ...p, src: imageUrls[p.slot] }));
+  const stats = [
+    { value: "৪টি", label: "ভিন্ন পারফিউম" },
+    { value: "১০ml", label: "প্রতি পারফিউম" },
+    { value: "৪০ml", label: "মোট পরিমাণ" },
+    { value: `${toBnDigits(price)}৳`, label: "কম্বো প্রাইস" },
+  ];
+
   return (
     <div className="min-h-screen">
       <div className="dark bg-background text-foreground">
@@ -107,9 +124,7 @@ function Index() {
               </Button>
               <div>
                 <p className="text-xs tracking-widest text-muted-foreground uppercase">মাত্র</p>
-                <p className="font-display text-3xl leading-none font-bold">
-                  ৳{toBnDigits(COMBO_PRICE_TAKA)}
-                </p>
+                <p className="font-display text-3xl leading-none font-bold">৳{toBnDigits(price)}</p>
               </div>
             </div>
             <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -124,7 +139,7 @@ function Index() {
 
           <div className="relative">
             <img
-              src={comboAsset.url}
+              src={imageUrls.combo}
               alt="SEEZ Super 4 Combo — চারটি পারফিউমের বোতল ও বক্স"
               width={509}
               height={684}
@@ -227,7 +242,7 @@ function Index() {
               ))}
             </ol>
           </div>
-          <OrderForm />
+          <OrderForm price={price} />
         </section>
 
         <footer className="border-t border-border px-5 py-10 text-center">
@@ -247,7 +262,7 @@ function Index() {
 
 type FieldErrors = Partial<Record<"name" | "phone" | "address", string | undefined>>;
 
-function OrderForm() {
+function OrderForm({ price }: { price: number }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -257,7 +272,7 @@ function OrderForm() {
 
   const submit = useServerFn(placeOrder);
   const order = useMutation({ mutationFn: submit });
-  const total = orderTotal(quantity);
+  const total = orderTotal(quantity, price);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -287,7 +302,8 @@ function OrderForm() {
         </span>
         <h3 className="mt-5 font-display text-2xl font-bold">ধন্যবাদ, {name}!</h3>
         <p className="mt-2 text-muted-foreground">
-          আপনার অর্ডারটি আমরা পেয়েছি। মোট ৳{toBnDigits(total)} — পণ্য হাতে পেয়ে পরিশোধ করবেন।
+          আপনার অর্ডারটি আমরা পেয়েছি। মোট ৳{toBnDigits(order.data.total)} — পণ্য হাতে পেয়ে পরিশোধ
+          করবেন।
         </p>
       </div>
     );
@@ -385,7 +401,7 @@ function OrderForm() {
         >
           {Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1).map((q) => (
             <option key={q} value={q}>
-              {toBnDigits(q)} বক্স — ৳{toBnDigits(orderTotal(q))}
+              {toBnDigits(q)} বক্স — ৳{toBnDigits(orderTotal(q, price))}
             </option>
           ))}
         </select>

@@ -1,11 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizePhone, orderTotal } from "@/lib/order";
+import { DEFAULT_PRICE_TAKA, parseImages } from "@/lib/site";
 
 describe("order rules", () => {
-  it("charges 799 taka per combo with no delivery fee", () => {
-    expect(orderTotal(1)).toBe(799);
-    expect(orderTotal(3)).toBe(2397);
+  it("charges the combo price per box with no delivery fee", () => {
+    expect(orderTotal(1, DEFAULT_PRICE_TAKA)).toBe(799);
+    expect(orderTotal(3, DEFAULT_PRICE_TAKA)).toBe(2397);
+  });
+
+  it("uses the price the owner set in the admin panel", () => {
+    expect(orderTotal(3, 899)).toBe(2697);
+  });
+
+  it("only shows uploaded photos that belong to their slot", () => {
+    expect(
+      parseImages({
+        combo: "combo-1765675200000.jpg",
+        moon: "combo-1765675200000.jpg",
+        men: "../secret.jpg",
+        other: "x",
+      }),
+    ).toEqual({ combo: "combo-1765675200000.jpg" });
   });
 
   it("accepts Bangladeshi mobile numbers and rejects others", () => {

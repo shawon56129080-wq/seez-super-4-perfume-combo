@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { notifyOwner } from "@lovable.dev/email-js";
 
 import { normalizePhone, orderSchema, orderTotal } from "./order";
+import { readSiteSettings } from "./site.server";
 
 export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((d) => orderSchema.parse(d))
@@ -10,7 +11,14 @@ export const placeOrder = createServerFn({ method: "POST" })
     if (!phone) return { ok: false as const };
 
     const id = crypto.randomUUID();
-    const total = orderTotal(data.quantity);
+    let priceTaka: number;
+    try {
+      priceTaka = (await readSiteSettings()).priceTaka;
+    } catch (error) {
+      console.error(error);
+      return { ok: false as const };
+    }
+    const total = orderTotal(data.quantity, priceTaka);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("orders").insert({
       id,
@@ -24,7 +32,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       console.error("order insert failed", error.message);
       return { ok: false as const };
     }
-    if (data.trap) return { ok: true as const }; // a bot: stored, not emailed
+    if (data.trap) return { ok: true as const, total }; // a bot: stored, not emailed
 
     await notifyOwner(
       {
@@ -33,5 +41,5 @@ export const placeOrder = createServerFn({ method: "POST" })
       },
       { apiKey: process.env["LOVABLE_API_KEY"], idempotencyKey: `order-${id}` },
     );
-    return { ok: true as const };
+    return { ok: true as const, total };
   });
