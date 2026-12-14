@@ -1,14 +1,34 @@
-# Welcome to your Lovable project
+# SEEZ Super 4 Perfume Combo
+
+ঠিক আছে, আমি একটু বলি যে এখন এটা হচ্ছে আমার perfume area আর আমি আমার perfume details দিতেছি। আমাকে খুব minimalistic, সুন্দর একটি landing page বানায় দিবা, যাতে আমি ওটা use করে meta ad চালাইতে পারি। ✨ *SEEZ SUPER 4 COMBO* ✨
+
+একটি বক্সে পাচ্ছেন ৪টি ভিন্ন প্রিমিয়াম পারফিউম!
+
+🩸 Vampire Blood
+
+🌙 Moon Monster
+
+🖤 Love You – Men's
+
+💖 Love You – Women's
+
+📦 প্রতিটি ১০ml (মোট ৪০ml)
+
+🎁 সাথে থাকছে একটি ফ্রি সারপ্রাইজ গিফট!
+
+💰 *মাত্র ৭৯৯ টাকা*
+
+🚚 *সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি!*
 
 This project was built with [Lovable](https://lovable.dev).
 
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/9970d72a-fd4e-4c25-80ba-19fef6c8d701).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +40,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
