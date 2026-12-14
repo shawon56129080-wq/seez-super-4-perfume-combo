@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_invites: {
+        Row: {
+          email: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+        }
+        Update: {
+          email?: string
+        }
+        Relationships: []
+      }
+      categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       orders: {
         Row: {
           address: string
@@ -51,25 +83,98 @@ export type Database = {
         }
         Relationships: []
       }
+      products: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          description: string
+          id: string
+          image_path: string
+          name: string
+          price_taka: number
+          published: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          name: string
+          price_taka?: number
+          published?: boolean
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string
+          name?: string
+          price_taka?: number
+          published?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_settings: {
         Row: {
+          content: NonNullable<Json>
           id: boolean
           images: NonNullable<Json>
+          pixel_id: string
           price_taka: number
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          content?: NonNullable<Json>
           id?: boolean
           images?: NonNullable<Json>
+          pixel_id?: string
           price_taka?: number
           updated_at?: string
         }
         Update: {
+          content?: NonNullable<Json>
           id?: boolean
           images?: NonNullable<Json>
+          pixel_id?: string
           price_taka?: number
           updated_at?: string
+        }
+        Relationships: []
+      }
+      site_videos: {
+        Row: {
+          created_at: string
+          file_path: string
+          id: string
+          published: boolean
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_path: string
+          id?: string
+          published?: boolean
+          title: string
+        }
+        Update: {
+          created_at?: string
+          file_path?: string
+          id?: string
+          published?: boolean
+          title?: string
         }
         Relationships: []
       }
@@ -97,6 +202,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activate_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       claim_first_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {

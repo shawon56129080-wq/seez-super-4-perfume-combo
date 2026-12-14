@@ -1,3 +1,4 @@
+import { DEFAULT_CONTENT, type SiteContent } from "./site-content";
 /** Things the owner can change from the admin panel, shared by the page, the admin panel and the server. */
 export const DEFAULT_PRICE_TAKA = 799;
 
@@ -15,9 +16,19 @@ export const IMAGE_EXTENSIONS: Record<string, string> = {
 };
 
 export type SiteImages = Partial<Record<ImageSlot, string>>;
-export type SiteSettings = { priceTaka: number; images: SiteImages };
+export type SiteSettings = {
+  priceTaka: number;
+  images: SiteImages;
+  content: SiteContent;
+  pixelId: string;
+};
 
-export const DEFAULT_SETTINGS: SiteSettings = { priceTaka: DEFAULT_PRICE_TAKA, images: {} };
+export const DEFAULT_SETTINGS: SiteSettings = {
+  priceTaka: DEFAULT_PRICE_TAKA,
+  images: {},
+  content: DEFAULT_CONTENT,
+  pixelId: "",
+};
 
 /** Keeps only well-formed uploaded file names, one per slot. */
 export function parseImages(value: unknown): SiteImages {

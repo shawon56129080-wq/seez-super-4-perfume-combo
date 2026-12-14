@@ -4,6 +4,8 @@ import type { Database } from "@/integrations/supabase/types";
 
 import { parseImages, type SiteSettings } from "./site";
 
+import { parseContent } from "./site-content";
+
 /** Reads the public site settings row. Throws when it cannot be read. */
 export async function readSiteSettings(): Promise<SiteSettings> {
   const url = process.env["SUPABASE_URL"];
@@ -27,9 +29,14 @@ export async function readSiteSettings(): Promise<SiteSettings> {
 
   const { data, error } = await client
     .from("site_settings")
-    .select("price_taka, images")
+    .select("price_taka, images, content, pixel_id")
     .eq("id", true)
     .single();
   if (error) throw new Error(`site settings read failed: ${error.message}`);
-  return { priceTaka: data.price_taka, images: parseImages(data.images) };
+  return {
+    priceTaka: data.price_taka,
+    images: parseImages(data.images),
+    content: parseContent(data.content),
+    pixelId: data.pixel_id,
+  };
 }
