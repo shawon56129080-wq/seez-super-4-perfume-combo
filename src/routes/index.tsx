@@ -437,7 +437,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         </span>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="name" className="font-classic text-sm leading-6 font-medium">আপনার নাম (ঐচ্ছিক)</Label>
+        <Label htmlFor="name" className="font-classic text-sm leading-6 font-medium">আপনার নাম</Label>
         <Input
           id="name"
           autoComplete="name"
@@ -472,7 +472,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         <p className="text-xs text-muted-foreground">শুধু মোবাইল নম্বর দিয়েও অর্ডার করতে পারবেন।</p>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="address" className="font-classic text-sm leading-6 font-medium">সম্পূর্ণ ঠিকানা (ঐচ্ছিক)</Label>
+        <Label htmlFor="address" className="font-classic text-sm leading-6 font-medium">সম্পূর্ণ ঠিকানা</Label>
         <Textarea
           id="address"
           autoComplete="street-address"
