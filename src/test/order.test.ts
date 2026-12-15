@@ -7,7 +7,7 @@ describe("order rules", () => {
   const input = { name: "রহিম", phone: "01712345678", address: "বাড়ি ১২, ধানমন্ডি, ঢাকা", quantity: 1 };
   it("accepts just a valid phone and defaults to one box with empty optional fields", () => {
     expect(orderSchema.parse({ phone: "01712345678" })).toEqual({
-      phone: "01712345678", name: "", address: "", note: "", quantity: 1,
+      phone: "01712345678", name: "", address: "", note: "", quantity: 1, customTotalTaka: null,
     });
   });
   it("allows blank or short name and address without preventing an order", () => {
@@ -37,6 +37,18 @@ describe("order rules", () => {
 
   it("uses the price the owner set in the admin panel", () => {
     expect(orderTotal(3, 899)).toBe(2697);
+  });
+
+  it("uses the customer's custom amount as the whole order total", () => {
+    expect(orderTotal(1, DEFAULT_PRICE_TAKA, 1500)).toBe(1500);
+    expect(orderTotal(3, DEFAULT_PRICE_TAKA, 2000)).toBe(2000);
+    expect(orderSchema.parse({ ...input, customTotalTaka: 1500 }).customTotalTaka).toBe(1500);
+  });
+
+  it("rejects missing, fractional or excessive custom amounts", () => {
+    expect(orderSchema.safeParse({ ...input, customTotalTaka: 0 }).success).toBe(false);
+    expect(orderSchema.safeParse({ ...input, customTotalTaka: 12.5 }).success).toBe(false);
+    expect(orderSchema.safeParse({ ...input, customTotalTaka: 100001 }).success).toBe(false);
   });
 
   it("only shows uploaded photos that belong to their slot", () => {

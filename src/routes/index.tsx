@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
+import { MAX_ORDER_TOTAL, MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
 import { catalogQuery } from "@/lib/catalog.functions";
 import { startPixel, trackPurchase } from "@/lib/pixel";
 import { placeOrder } from "@/lib/order.functions";
@@ -359,7 +359,9 @@ function Index() {
   );
 }
 
-type FieldErrors = Partial<Record<"name" | "phone" | "address" | "note", string | undefined>>;
+type FieldErrors = Partial<
+  Record<"name" | "phone" | "address" | "note" | "customTotalTaka", string | undefined>
+>;
 
 function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
   const hydrated = useHydrated();
@@ -369,6 +371,8 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
   const [note, setNote] = useState("");
   const [trap, setTrap] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [custom, setCustom] = useState(false);
+  const [customTotal, setCustomTotal] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const submit = useServerFn(placeOrder);
@@ -378,17 +382,32 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
       if (result.ok && result.eventId) void trackPurchase(pixelId, result.eventId, result.total);
     },
   });
-  const total = orderTotal(quantity, price);
+  const enteredTotal = Number(customTotal);
+  const total = orderTotal(
+    quantity,
+    price,
+    custom ? (Number.isFinite(enteredTotal) ? enteredTotal : 0) : null,
+  );
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (order.isPending) return;
-    const parsed = orderSchema.safeParse({ name, phone, address, note, quantity, trap });
+    const parsed = orderSchema.safeParse({
+      name,
+      phone,
+      address,
+      note,
+      quantity,
+      customTotalTaka: custom ? Number(customTotal) : null,
+      trap,
+    });
     if (!parsed.success) {
       const next: FieldErrors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if (key === "name" || key === "phone" || key === "address" || key === "note") next[key] ??= issue.message;
+        if (key === "name" || key === "phone" || key === "address" || key === "note" || key === "customTotalTaka") {
+          next[key] ??= issue.message;
+        }
       }
       setErrors(next);
       return;
@@ -522,10 +541,18 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         <Label htmlFor="quantity" className="font-classic text-sm leading-6 font-medium">অর্ডারের পরিমাণ</Label>
         <select
           id="quantity"
-          value={quantity}
-          onChange={(e) => setQuantity(Number(e.target.value))}
+          value={custom ? "custom" : quantity}
+          onChange={(e) => {
+            if (e.target.value === "custom") {
+              setCustom(true);
+              return;
+            }
+            setCustom(false);
+            setQuantity(Number(e.target.value));
+          }}
           className="h-14 w-full rounded-md border border-input bg-background px-4 font-classic text-base leading-relaxed font-medium outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
         >
+          <option value="custom">Custom — নিজে টাকা লিখুন</option>
           {Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1).map((q) => (
             <option key={q} value={q}>
               {toBnDigits(q)} বক্স — ৳{toBnDigits(orderTotal(q, price))}
@@ -533,6 +560,32 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
           ))}
         </select>
       </div>
+
+      {custom && (
+        <div className="space-y-2">
+          <Label htmlFor="custom-total" className="font-classic text-sm leading-6 font-medium">
+            কাস্টম মোট টাকা
+          </Label>
+          <Input
+            id="custom-total"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={MAX_ORDER_TOTAL}
+            step={1}
+            required
+            placeholder="যেমন ১৫০০"
+            value={customTotal}
+            onChange={(e) => {
+              setCustomTotal(e.target.value);
+              setErrors((prev) => ({ ...prev, customTotalTaka: undefined }));
+            }}
+            aria-invalid={Boolean(errors.customTotalTaka)}
+            className="h-12 bg-background text-base"
+          />
+          {errors.customTotalTaka && <p className="text-sm text-destructive">{errors.customTotalTaka}</p>}
+        </div>
+      )}
 
       {failed && (
         <p className="text-sm text-destructive" role="alert">

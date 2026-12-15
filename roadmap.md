@@ -1,5 +1,7 @@
 # Current work
 
+- Custom order amount: Custom sits above ১ বক্স and reveals a customer-entered whole-order total; standard box prices remain unchanged. Verified on desktop/mobile, including blank validation, switching back to ২ বক্স = ১৫৯৮, a ১৫০০-taka persisted order and its confirmation; test order removed. All 39 tests passed. Needs publishing and separate Hostinger deployment.
+
 - Phone-only orders: name/address optional, one box by default, valid phone still mandatory; admin shows missing details without inventing customer data. Verified blank/invalid phone rejection, mobile phone-only submission and saved admin order after reload; test order removed. All 37 tests passed. Needs publishing and separate Hostinger deployment.
 
 - Customer note below the complete address and above quantity: optional compact field, persisted with the order and shown in private admin cards. Verified on desktop/mobile by submitting an order with a multiline note, checking admin display and reload, and deleting only the test order. All 34 tests passed. Needs publishing and separate Hostinger deployment.

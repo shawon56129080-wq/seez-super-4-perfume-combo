@@ -18,7 +18,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       console.error(error);
       return { ok: false as const };
     }
-    const total = orderTotal(data.quantity, priceTaka);
+    const total = orderTotal(data.quantity, priceTaka, data.customTotalTaka);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("orders").insert({
       id,

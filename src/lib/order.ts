@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const MAX_QUANTITY = 10;
+export const MAX_ORDER_TOTAL = 100000;
 
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 
@@ -9,9 +10,9 @@ export function toBnDigits(value: number | string): string {
   return String(value).replace(/\d/g, (d) => BN_DIGITS[Number(d)] ?? d);
 }
 
-/** Total for a number of combo boxes at the current combo price; delivery is free everywhere. */
-export function orderTotal(quantity: number, priceTaka: number): number {
-  return priceTaka * quantity;
+/** A custom amount is the whole order total; otherwise charge the combo price per box. */
+export function orderTotal(quantity: number, priceTaka: number, customTotalTaka: number | null = null): number {
+  return customTotalTaka ?? priceTaka * quantity;
 }
 
 /** Accepts Bengali or Latin digits, spaces, dashes and a +88 prefix; returns 01XXXXXXXXX or null. */
@@ -31,12 +32,17 @@ export const orderSchema = z.object({
   address: z.string().trim().max(300).default(""),
   note: z.string().trim().max(300, "নোট ৩০০ অক্ষরের মধ্যে লিখুন").default(""),
   quantity: z.number().int().min(1).max(MAX_QUANTITY).default(1),
+  customTotalTaka: z
+    .number("সঠিক টাকার অঙ্ক লিখুন")
+    .int("পূর্ণ সংখ্যায় টাকা লিখুন")
+    .min(1, "১ টাকা বা তার বেশি লিখুন")
+    .max(MAX_ORDER_TOTAL, "টাকার অঙ্কটি ১০০০০০-এর মধ্যে লিখুন")
+    .nullable()
+    .default(null),
   trap: z.string().max(200).optional(),
 });
 
 export type OrderInput = z.infer<typeof orderSchema>;
-
-export const MAX_ORDER_TOTAL = 100000;
 
 /** What the owner may correct on an order from the admin panel; the phone is stored as 01XXXXXXXXX. */
 export const orderEditSchema = z.object({

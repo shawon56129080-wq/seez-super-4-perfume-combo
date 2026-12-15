@@ -33,7 +33,7 @@ use the editor.
 
 - Customer chat buttons are ordinary external links, not messaging integrations; use owner-provided destinations and never invent a contact address.
 
-- Order total calculation, phone validation and the order form schema live in `src/lib/order.ts`; the current combo price comes from `site_settings` and both UI and server use it. The server must fail closed if price lookup fails, preserving historical order totals.
+- Order totals, phone validation and form schemas live in `src/lib/order.ts`; standard totals use `site_settings` price, while Custom uses the customer's validated whole-order amount. UI and server share the calculation; the server still fails closed if settings cannot be read.
 - Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
 - Storefront orders require only a valid phone; default optional text to empty and quantity to one in `orderSchema`. Keep admin correction validation separate so customer-field defaults do not weaken it.
 - Optional customer notes use the shared order schema and `orders.customer_note`; show nonempty notes only in protected admin order cards, keeping visitor order reads denied.
