@@ -35,7 +35,9 @@ import {
   saveCategory,
   saveVideo,
   toggleVideo,
+  setVideoThumbnail,
 } from "@/lib/admin.functions";
+import { captureVideoThumbnail } from "@/lib/video-thumbnail";
 import {
   IMAGE_EXTENSIONS,
   IMAGE_SLOTS,
@@ -1477,8 +1479,10 @@ function Videos({ data }: { data: AdminData }) {
   const save = useMutation({
     mutationFn: async () => {
       if (!file) throw new Error("ভিডিও বেছে নিন।");
+      const thumbnail = await captureVideoThumbnail(file);
+      const thumbnail_path = await upload(thumbnail, "video");
       const path = await upload(file, "video", true);
-      return call({ data: { title, file_path: path, published: true } });
+      return call({ data: { title, file_path: path, thumbnail_path, published: true } });
     },
     onSuccess: async () => {
       setTitle("");
@@ -1487,6 +1491,18 @@ function Videos({ data }: { data: AdminData }) {
     },
   });
   const change = useMutation({ mutationFn: toggle, onSuccess: refresh });
+  const setThumbnail = useServerFn(setVideoThumbnail);
+  const makeThumbnail = useMutation({
+    mutationFn: async (v: AdminData["videos"][number]) => {
+      const { data: blob, error } = await supabase.storage
+        .from("site-videos")
+        .download(v.file_path);
+      if (error || !blob) throw new Error("ভিডিও লোড হয়নি।");
+      const thumbnail_path = await upload(await captureVideoThumbnail(blob), "video");
+      return setThumbnail({ data: { id: v.id, thumbnail_path } });
+    },
+    onSuccess: refresh,
+  });
   return (
     <Section
       id="videos"
@@ -1535,6 +1551,15 @@ function Videos({ data }: { data: AdminData }) {
                 {v.published ? "প্রকাশিত" : "লুকানো"}
               </span>
             </p>
+            {!v.thumbnail_path && (
+              <Button
+                variant="outline"
+                disabled={makeThumbnail.isPending}
+                onClick={() => makeThumbnail.mutate(v)}
+              >
+                থাম্বনেইল তৈরি করুন
+              </Button>
+            )}
             <Button
               variant="outline"
               disabled={change.isPending}
@@ -1546,6 +1571,7 @@ function Videos({ data }: { data: AdminData }) {
         ))}
       </div>
       <Feedback error={change.error} success={change.isSuccess} />
+      <Feedback error={makeThumbnail.error} success={makeThumbnail.isSuccess} />
     </Section>
   );
 }

@@ -193,6 +193,7 @@ export type Database = {
           file_path: string
           id: string
           published: boolean
+          thumbnail_path: string
           title: string
         }
         ComputedFields: never
@@ -201,6 +202,7 @@ export type Database = {
           file_path: string
           id?: string
           published?: boolean
+          thumbnail_path?: string
           title: string
         }
         Update: {
@@ -208,6 +210,7 @@ export type Database = {
           file_path?: string
           id?: string
           published?: boolean
+          thumbnail_path?: string
           title?: string
         }
         Relationships: []

@@ -306,6 +306,7 @@ export const saveVideo = createServerFn({ method: "POST" })
       .object({
         title: z.string().trim().min(1).max(120),
         file_path: mediaNameSchema.refine((p) => p.startsWith("video-") && /\.(mp4|webm)$/.test(p)),
+        thumbnail_path: mediaNameSchema.refine((p) => p.startsWith("video-") && /\.jpg$/.test(p)),
         published: z.boolean(),
       })
       .parse(d),
@@ -334,6 +335,30 @@ export const toggleVideo = createServerFn({ method: "POST" })
       .update({ published: data.published })
       .eq("id", data.id);
     if (error) throw new Error("ভিডিও আপডেট হয়নি।");
+    return { ok: true };
+  });
+
+export const setVideoThumbnail = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        thumbnail_path: mediaNameSchema.refine((p) => p.startsWith("video-") && /\.jpg$/.test(p)),
+      })
+      .parse(d),
+  )
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { error } = await context.supabase
+      .from("site_videos")
+      .update({ thumbnail_path: data.thumbnail_path })
+      .eq("id", data.id);
+    if (error) throw new Error("ভিডিওর ছবি সেভ হয়নি।");
     return { ok: true };
   });
 

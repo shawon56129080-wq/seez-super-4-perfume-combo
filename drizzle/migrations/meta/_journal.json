@@ -50,6 +50,13 @@
       "when": 1797223015426,
       "tag": "0006_courier_settings_and_cron",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797332615586,
+      "tag": "0007_add_video_thumbnail",
+      "breakpoints": true
     }
   ]
 }

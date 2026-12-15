@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiSiteImageNameRouteImport } from './routes/api/site-image/$name'
+import { Route as ApiSiteVideoThumbnailNameRouteImport } from './routes/api/site-video-thumbnail/$name'
 import { Route as ApiSiteVideoNameRouteImport } from './routes/api/site-video/$name'
 
 const IndexRoute = IndexRouteImport.update({
@@ -58,6 +59,12 @@ const ApiSiteImageNameRoute = ApiSiteImageNameRouteImport.update({
   path: '/api/site-image/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSiteVideoThumbnailNameRoute =
+  ApiSiteVideoThumbnailNameRouteImport.update({
+    id: '/api/site-video-thumbnail/$name',
+    path: '/api/site-video-thumbnail/$name',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiSiteVideoNameRoute = ApiSiteVideoNameRouteImport.update({
   id: '/api/site-video/$name',
   path: '/api/site-video/$name',
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
+  '/api/site-video-thumbnail/$name': typeof ApiSiteVideoThumbnailNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
 }
 export interface FileRoutesByTo {
@@ -82,6 +90,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
+  '/api/site-video-thumbnail/$name': typeof ApiSiteVideoThumbnailNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
 }
 export interface FileRoutesById {
@@ -94,6 +103,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/api/site-image/$name': typeof ApiSiteImageNameRoute
+  '/api/site-video-thumbnail/$name': typeof ApiSiteVideoThumbnailNameRoute
   '/api/site-video/$name': typeof ApiSiteVideoNameRoute
 }
 export interface FileRouteTypes {
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin'
     | '/api/site-image/$name'
+    | '/api/site-video-thumbnail/$name'
     | '/api/site-video/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin'
     | '/api/site-image/$name'
+    | '/api/site-video-thumbnail/$name'
     | '/api/site-video/$name'
   id:
     | '__root__'
@@ -127,6 +139,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/api/site-image/$name'
+    | '/api/site-video-thumbnail/$name'
     | '/api/site-video/$name'
   fileRoutesById: FileRoutesById
 }
@@ -138,6 +151,7 @@ export interface RootRouteChildren {
   PrivacyRoute: typeof PrivacyRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiSiteImageNameRoute: typeof ApiSiteImageNameRoute
+  ApiSiteVideoThumbnailNameRoute: typeof ApiSiteVideoThumbnailNameRoute
   ApiSiteVideoNameRoute: typeof ApiSiteVideoNameRoute
 }
 
@@ -199,6 +213,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSiteImageNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/site-video-thumbnail/$name': {
+      id: '/api/site-video-thumbnail/$name'
+      path: '/api/site-video-thumbnail/$name'
+      fullPath: '/api/site-video-thumbnail/$name'
+      preLoaderRoute: typeof ApiSiteVideoThumbnailNameRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/site-video/$name': {
       id: '/api/site-video/$name'
       path: '/api/site-video/$name'
@@ -228,6 +249,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacyRoute: PrivacyRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiSiteImageNameRoute: ApiSiteImageNameRoute,
+  ApiSiteVideoThumbnailNameRoute: ApiSiteVideoThumbnailNameRoute,
   ApiSiteVideoNameRoute: ApiSiteVideoNameRoute,
 }
 export const routeTree = rootRouteImport

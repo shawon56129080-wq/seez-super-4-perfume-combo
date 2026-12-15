@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import logoAsset from "@/assets/logo.png.asset.json";
 import { ChatButtons } from "@/components/chat-buttons";
 import { HeroGallery } from "@/components/hero-gallery";
+import { VideoGallery } from "@/components/video-gallery";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -306,30 +307,7 @@ function Index() {
                 </div>
               </div>
             )}
-            {catalog.videos.length > 0 && (
-              <div>
-                <h2 className="text-center font-display text-3xl font-bold">ভিডিও</h2>
-                <div className="dark mt-8 flex flex-wrap justify-center gap-4">
-                  {catalog.videos.map((v) => (
-                    <article
-                      key={v.id}
-                      className="w-[calc(50%-0.5rem)] rounded-2xl border border-border bg-card p-2 text-card-foreground sm:w-48"
-                    >
-                      <video
-                        controls
-                        preload="none"
-                        playsInline
-                        src={`/api/site-video/${v.file_path}`}
-                        className="aspect-[9/16] w-full rounded-xl bg-background object-cover"
-                      />
-                      <h3 className="truncate px-1 pt-3 pb-1 text-center text-sm font-semibold">
-                        {v.title}
-                      </h3>
-                    </article>
-                  ))}
-                </div>
-              </div>
-            )}
+            {catalog.videos.length > 0 && <VideoGallery videos={catalog.videos} />}
           </section>
         )}
       </div>

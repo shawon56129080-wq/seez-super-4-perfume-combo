@@ -13,7 +13,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
     client.from("categories").select("id,name").limit(100),
     client
       .from("site_videos")
-      .select("id,title,file_path")
+      .select("id,title,file_path,thumbnail_path")
       .eq("published", true)
       .order("created_at", { ascending: false })
       .limit(50),

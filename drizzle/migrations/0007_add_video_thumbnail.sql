@@ -1,0 +1,1 @@
+ALTER TABLE public.site_videos ADD COLUMN thumbnail_path text NOT NULL DEFAULT '';
