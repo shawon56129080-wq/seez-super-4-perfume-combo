@@ -313,9 +313,11 @@ function Index() {
       </div>
       <div className="dark bg-background text-foreground">
         <section
-          id="order"
-          className="mx-auto grid max-w-5xl scroll-mt-6 gap-10 px-5 py-16 md:grid-cols-2 md:gap-14 md:py-24"
+          className="mx-auto flex max-w-xl flex-col gap-10 px-5 py-16 md:gap-14 md:py-24"
         >
+          <div id="order" className="scroll-mt-6">
+            <OrderForm price={price} pixelId={settings.pixelId} />
+          </div>
           <div>
             <Eyebrow>Order Now</Eyebrow>
             <h2 className="mt-5 font-display text-4xl leading-tight font-bold md:text-5xl">
@@ -336,7 +338,6 @@ function Index() {
               ))}
             </ol>
           </div>
-          <OrderForm price={price} pixelId={settings.pixelId} />
         </section>
 
         <footer className="border-t border-border px-5 py-10 text-center">

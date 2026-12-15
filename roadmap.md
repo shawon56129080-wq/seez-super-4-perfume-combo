@@ -1,5 +1,7 @@
 # Current work
 
+- Order links target the form directly; form comes before the booking heading and numbered benefits on phone and desktop. Running-app checks passed at 1280px and 390px; no order was submitted. Needs publishing.
+
 - Video thumbnails generated for all three existing videos and automatically during new uploads; horizontal swipe gallery with inline click-to-play. Verified existing thumbnail generation in admin and desktop/mobile storefront: three loaded photos, no video requests before click, single horizontal row, arrows scroll, real inline playback, one active player. New-upload flow was not exercised end to end. Needs publishing; Hostinger storefront deployment remains separate.
 
 - Per-order delete button at the top-left of each card, including booked orders; confirmation warns about permanent removal and unchanged courier parcels. Verified in the running admin on desktop/mobile: cancel keeps the order, confirm deletes it and reload keeps it gone. Only a test order was deleted. Needs publishing to reach the admin address.
