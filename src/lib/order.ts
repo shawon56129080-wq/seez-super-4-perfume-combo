@@ -22,15 +22,15 @@ export function normalizePhone(input: string): string | null {
 }
 
 export const orderSchema = z.object({
-  name: z.string().trim().min(2, "আপনার নাম লিখুন").max(80),
+  name: z.string().trim().max(80).default(""),
   phone: z
     .string()
     .trim()
     .max(25)
     .refine((v) => normalizePhone(v) !== null, "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন"),
-  address: z.string().trim().min(8, "সম্পূর্ণ ঠিকানা লিখুন").max(300),
+  address: z.string().trim().max(300).default(""),
   note: z.string().trim().max(300, "নোট ৩০০ অক্ষরের মধ্যে লিখুন").default(""),
-  quantity: z.number().int().min(1).max(MAX_QUANTITY),
+  quantity: z.number().int().min(1).max(MAX_QUANTITY).default(1),
   trap: z.string().max(200).optional(),
 });
 
@@ -41,7 +41,7 @@ export const MAX_ORDER_TOTAL = 100000;
 /** What the owner may correct on an order from the admin panel; the phone is stored as 01XXXXXXXXX. */
 export const orderEditSchema = z.object({
   id: z.string().uuid(),
-  name: orderSchema.shape.name,
+  name: z.string().trim().min(2, "আপনার নাম লিখুন").max(80),
   phone: z
     .string()
     .trim()
@@ -54,6 +54,6 @@ export const orderEditSchema = z.object({
       }
       return phone;
     }),
-  address: orderSchema.shape.address,
+  address: z.string().trim().min(8, "সম্পূর্ণ ঠিকানা লিখুন").max(300),
   totalTaka: z.number().int().min(0).max(MAX_ORDER_TOTAL),
 });

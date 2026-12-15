@@ -575,7 +575,7 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
                         }
                       />
                     }
-                    {o.customer_name}{" "}
+                    {o.customer_name || "নাম দেওয়া হয়নি"}{" "}
                     <span className="ml-2 text-xs font-normal text-muted-foreground">
                       #{toBnDigits(orderNumber)} · {o.id.slice(0, 8)}
                     </span>
@@ -587,7 +587,7 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
                     <CopyPhoneButton phone={o.phone} />
                   </div>
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-                    {o.address}
+                    {o.address || "ঠিকানা দেওয়া হয়নি — ফোন করে সংগ্রহ করুন।"}
                   </p>
                   {o.customer_note && (
                     <div className="mt-3 rounded-md border border-brand/20 bg-brand/5 px-3 py-2">

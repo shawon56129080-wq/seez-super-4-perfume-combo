@@ -5,6 +5,20 @@ import { DEFAULT_PRICE_TAKA, parseImages } from "@/lib/site";
 
 describe("order rules", () => {
   const input = { name: "রহিম", phone: "01712345678", address: "বাড়ি ১২, ধানমন্ডি, ঢাকা", quantity: 1 };
+  it("accepts just a valid phone and defaults to one box with empty optional fields", () => {
+    expect(orderSchema.parse({ phone: "01712345678" })).toEqual({
+      phone: "01712345678", name: "", address: "", note: "", quantity: 1,
+    });
+  });
+  it("allows blank or short name and address without preventing an order", () => {
+    expect(orderSchema.safeParse({ ...input, name: "", address: "" }).success).toBe(true);
+    expect(orderSchema.safeParse({ ...input, name: "র", address: "ঢাকা" }).success).toBe(true);
+  });
+  it("still requires a valid mobile number", () => {
+    expect(orderSchema.safeParse({}).success).toBe(false);
+    expect(orderSchema.safeParse({ phone: "" }).success).toBe(false);
+    expect(orderSchema.safeParse({ phone: "12345" }).success).toBe(false);
+  });
   it("allows an order without a customer note", () => {
     expect(orderSchema.parse(input).note).toBe("");
   });

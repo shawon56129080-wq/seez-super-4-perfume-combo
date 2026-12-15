@@ -406,7 +406,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-brand text-brand-foreground">
           <Check className="size-7" aria-hidden="true" />
         </span>
-        <h3 className="mt-5 font-display text-2xl font-bold">ধন্যবাদ, {name}!</h3>
+        <h3 className="mt-5 font-display text-2xl font-bold">{name.trim() ? `ধন্যবাদ, ${name.trim()}!` : "ধন্যবাদ!"}</h3>
         <p className="mt-2 text-muted-foreground">
           আপনার অর্ডারটি আমরা পেয়েছি। মোট ৳{toBnDigits(order.data.total)} — পণ্য হাতে পেয়ে পরিশোধ
           করবেন।
@@ -437,7 +437,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         </span>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="name" className="font-classic text-sm leading-6 font-medium">আপনার নাম</Label>
+        <Label htmlFor="name" className="font-classic text-sm leading-6 font-medium">আপনার নাম (ঐচ্ছিক)</Label>
         <Input
           id="name"
           autoComplete="name"
@@ -455,6 +455,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         <Label htmlFor="phone" className="font-classic text-sm leading-6 font-medium">মোবাইল নম্বর</Label>
         <Input
           id="phone"
+          required
           type="tel"
           inputMode="numeric"
           autoComplete="tel"
@@ -468,9 +469,10 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
           className="h-12 bg-background text-base"
         />
         {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
+        <p className="text-xs text-muted-foreground">শুধু মোবাইল নম্বর দিয়েও অর্ডার করতে পারবেন।</p>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="address" className="font-classic text-sm leading-6 font-medium">সম্পূর্ণ ঠিকানা</Label>
+        <Label htmlFor="address" className="font-classic text-sm leading-6 font-medium">সম্পূর্ণ ঠিকানা (ঐচ্ছিক)</Label>
         <Textarea
           id="address"
           autoComplete="street-address"
