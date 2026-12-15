@@ -77,6 +77,7 @@ export type Database = {
           courier_tracking_code: string | null
           created_at: string
           customer_name: string
+          customer_note: string
           id: string
           payment_method: string
           phone: string
@@ -93,6 +94,7 @@ export type Database = {
           courier_tracking_code?: string | null
           created_at?: string
           customer_name: string
+          customer_note?: string
           id?: string
           payment_method?: string
           phone: string
@@ -108,6 +110,7 @@ export type Database = {
           courier_tracking_code?: string | null
           created_at?: string
           customer_name?: string
+          customer_note?: string
           id?: string
           payment_method?: string
           phone?: string

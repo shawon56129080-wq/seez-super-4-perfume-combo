@@ -359,13 +359,14 @@ function Index() {
   );
 }
 
-type FieldErrors = Partial<Record<"name" | "phone" | "address", string | undefined>>;
+type FieldErrors = Partial<Record<"name" | "phone" | "address" | "note", string | undefined>>;
 
 function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
   const hydrated = useHydrated();
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [note, setNote] = useState("");
   const [trap, setTrap] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -382,12 +383,12 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (order.isPending) return;
-    const parsed = orderSchema.safeParse({ name, phone, address, quantity, trap });
+    const parsed = orderSchema.safeParse({ name, phone, address, note, quantity, trap });
     if (!parsed.success) {
       const next: FieldErrors = {};
       for (const issue of parsed.error.issues) {
         const key = issue.path[0];
-        if (key === "name" || key === "phone" || key === "address") next[key] ??= issue.message;
+        if (key === "name" || key === "phone" || key === "address" || key === "note") next[key] ??= issue.message;
       }
       setErrors(next);
       return;
@@ -484,6 +485,25 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
           className="bg-background text-base"
         />
         {errors.address && <p className="text-sm text-destructive">{errors.address}</p>}
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="note" className="font-classic text-sm leading-6 font-medium">
+          নোট (ঐচ্ছিক)
+        </Label>
+        <Textarea
+          id="note"
+          placeholder="অর্ডার সম্পর্কে কিছু জানাতে চাইলে লিখুন"
+          rows={2}
+          maxLength={300}
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+            setErrors((prev) => ({ ...prev, note: undefined }));
+          }}
+          aria-invalid={Boolean(errors.note)}
+          className="min-h-16 bg-background text-base"
+        />
+        {errors.note && <p className="text-sm text-destructive">{errors.note}</p>}
       </div>
       <div className="hidden" aria-hidden="true">
         <label htmlFor="website">Website</label>

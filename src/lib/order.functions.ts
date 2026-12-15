@@ -25,6 +25,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       customer_name: data.name,
       phone,
       address: data.address,
+      customer_note: data.note,
       quantity: data.quantity,
       total_taka: total,
     });

@@ -29,6 +29,7 @@ export const orderSchema = z.object({
     .max(25)
     .refine((v) => normalizePhone(v) !== null, "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন"),
   address: z.string().trim().min(8, "সম্পূর্ণ ঠিকানা লিখুন").max(300),
+  note: z.string().trim().max(300, "নোট ৩০০ অক্ষরের মধ্যে লিখুন").default(""),
   quantity: z.number().int().min(1).max(MAX_QUANTITY),
   trap: z.string().max(200).optional(),
 });

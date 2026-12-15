@@ -57,6 +57,13 @@
       "when": 1797332615586,
       "tag": "0007_add_video_thumbnail",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797334397213,
+      "tag": "0008_add_customer_order_note",
+      "breakpoints": true
     }
   ]
 }

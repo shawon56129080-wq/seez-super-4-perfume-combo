@@ -1,5 +1,7 @@
 # Current work
 
+- Customer note below the complete address and above quantity: optional compact field, persisted with the order and shown in private admin cards. Verified on desktop/mobile by submitting an order with a multiline note, checking admin display and reload, and deleting only the test order. All 34 tests passed. Needs publishing and separate Hostinger deployment.
+
 - Classic Bengali order-form typography: labels, quantity selector, confirmation button and payment note use a scoped serif token; customer entry fields remain clear sans-serif. Verified at 1280px and 390px including quantity totals; no order submitted. Needs publishing and separate Hostinger deployment.
 
 - Order links target the form directly; form comes before the booking heading and numbered benefits on phone and desktop. Running-app checks passed at 1280px and 390px; no order was submitted. Needs publishing.

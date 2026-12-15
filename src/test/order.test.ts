@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizePhone, orderEditSchema, orderTotal } from "@/lib/order";
+import { normalizePhone, orderEditSchema, orderSchema, orderTotal } from "@/lib/order";
 import { DEFAULT_PRICE_TAKA, parseImages } from "@/lib/site";
 
 describe("order rules", () => {
+  const input = { name: "রহিম", phone: "01712345678", address: "বাড়ি ১২, ধানমন্ডি, ঢাকা", quantity: 1 };
+  it("allows an order without a customer note", () => {
+    expect(orderSchema.parse(input).note).toBe("");
+  });
+  it("keeps the customer's note and trims surrounding whitespace", () => {
+    expect(orderSchema.parse({ ...input, note: "  বিকেলে ফোন করবেন\nগেটের সামনে আসবেন  " }).note)
+      .toBe("বিকেলে ফোন করবেন\nগেটের সামনে আসবেন");
+  });
+  it("accepts a short note and rejects more than 300 characters", () => {
+    expect(orderSchema.safeParse({ ...input, note: "ক".repeat(300) }).success).toBe(true);
+    expect(orderSchema.safeParse({ ...input, note: "ক".repeat(301) }).success).toBe(false);
+  });
   it("charges the combo price per box with no delivery fee", () => {
     expect(orderTotal(1, DEFAULT_PRICE_TAKA)).toBe(799);
     expect(orderTotal(3, DEFAULT_PRICE_TAKA)).toBe(2397);

@@ -589,6 +589,12 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
                     {o.address}
                   </p>
+                  {o.customer_note && (
+                    <div className="mt-3 rounded-md border border-brand/20 bg-brand/5 px-3 py-2">
+                      <p className="text-xs font-medium text-brand">গ্রাহকের নোট</p>
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{o.customer_note}</p>
+                    </div>
+                  )}
                   <p className="mt-2 text-xs text-muted-foreground">
                     {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
                   </p>
