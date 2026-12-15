@@ -103,7 +103,6 @@ export const deleteOrders = createServerFn({ method: "POST" })
       .from("orders")
       .delete()
       .in("id", data.ids)
-      .is("courier_consignment_id", null)
       .or("courier_status.is.null,courier_status.neq.sending")
       .select("id");
     if (error) throw new Error("অর্ডার মুছে ফেলা যায়নি।");

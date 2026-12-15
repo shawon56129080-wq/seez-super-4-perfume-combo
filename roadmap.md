@@ -1,5 +1,7 @@
 # Current work
 
+- Per-order delete button at the top-left of each card, including booked orders; confirmation warns about permanent removal and unchanged courier parcels. Verified in the running admin on desktop/mobile: cancel keeps the order, confirm deletes it and reload keeps it gone. Only a test order was deleted. Needs publishing to reach the admin address.
+
 - Owner can edit any order's name, phone, address and total from an edit button at the top of each order card, including orders already sent to Steadfast (panel copy only; form says so). Verified in preview with a temporary test admin and test orders (removed). Needs publishing to reach the admin address.
 
 - Admin orders: Steadfast keys can be entered in the panel (verified with Steadfast before saving), bulk select 10/20/30, bulk send and bulk status change, colour per status, nightly permanent deletion of orders older than 3 days. Verified in preview with a temporary test admin and test orders (removed). Real keys and a real booking still wait on the owner; changes need publishing to reach the admin address.

@@ -6,6 +6,7 @@ import {
   pickForCourier,
   selectVisibleOrders,
 } from "@/lib/order-admin";
+import { readFileSync } from "node:fs";
 
 const base = {
   status: "new",
@@ -15,6 +16,17 @@ const base = {
 };
 
 describe("admin order list rules", () => {
+  it("allows deleting booked orders but preserves the in-flight booking guard", () => {
+    const source = readFileSync("src/lib/admin.functions.ts", "utf8");
+    const deletion = source.slice(
+      source.indexOf("export const deleteOrders"),
+      source.indexOf("const courierKeySchema"),
+    );
+    expect(deletion).toContain('.or("courier_status.is.null,courier_status.neq.sending")');
+    expect(deletion).not.toContain('.is("courier_consignment_id", null)');
+    expect(deletion).toContain('.in("id", data.ids)');
+    expect(deletion).toContain("if (!allowed) throw new Error");
+  });
   it("picks only orders that can still go to the courier, up to the asked number", () => {
     const orders = [
       { ...base, id: "a" },

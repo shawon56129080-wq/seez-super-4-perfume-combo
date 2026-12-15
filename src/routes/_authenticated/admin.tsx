@@ -373,7 +373,11 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
             size="sm"
             disabled={busy || !picked.length}
             onClick={() => {
-              if (window.confirm(`বাছাই করা ${picked.length}টি অর্ডার মুছে ফেলবেন?`))
+              if (
+                window.confirm(
+                  `বাছাই করা ${picked.length}টি অর্ডার স্থায়ীভাবে মুছে ফেলবেন? ফেরত আনা যাবে না। এতে Steadfast-এর পার্সেল বাতিল হবে না।`,
+                )
+              )
                 deleteSelected.mutate({ data: { ids: picked } });
             }}
           >
@@ -462,8 +466,8 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
         )}
         {deleteSelected.isSuccess && (
           <p className="text-status-delivered" role="status">
-            {toBnDigits(deleteSelected.data.deleted)}টি অর্ডার মুছে ফেলা হয়েছে। কুরিয়ারে পাঠানো অর্ডার
-            মুছে ফেলা হয়নি।
+            {toBnDigits(deleteSelected.data.deleted)}টি অর্ডার মুছে ফেলা হয়েছে। কুরিয়ারে পাঠানো
+            চলছে এমন অর্ডার মুছে ফেলা হয়নি। এতে Steadfast-এর পার্সেল বাতিল হয় না।
           </p>
         )}
         {bulk.isError && (
@@ -516,7 +520,8 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
         ))}
       </div>
       <p className="mb-5 text-sm text-muted-foreground">
-        {toBnDigits(ORDER_KEEP_DAYS)} দিনের বেশি পুরোনো অর্ডার প্রতি রাতে নিজে থেকে স্থায়ীভাবে মুছে যায়।
+        {toBnDigits(ORDER_KEEP_DAYS)} দিনের বেশি পুরোনো অর্ডার প্রতি রাতে নিজে থেকে স্থায়ীভাবে মুছে
+        যায়।
       </p>
       {!orders.length && (
         <p className="py-8 text-center text-muted-foreground">
@@ -532,7 +537,25 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
               key={o.id}
               className={`rounded-xl border border-l-4 border-border bg-background p-4 ${ORDER_STATUS_EDGES[status]}`}
             >
-              {o.courier_status !== "sending" && <OrderEdit order={o} />}
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  disabled={busy || o.courier_status === "sending"}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `${o.customer_name}-এর অর্ডারটি স্থায়ীভাবে মুছে ফেলবেন? ফেরত আনা যাবে না। এতে Steadfast-এর পার্সেল বাতিল হবে না।`,
+                      )
+                    )
+                      deleteSelected.mutate({ data: { ids: [o.id] } });
+                  }}
+                >
+                  <Trash2 />
+                  মুছে ফেলুন
+                </Button>
+                {o.courier_status !== "sending" && <OrderEdit order={o} />}
+              </div>
               <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
                 <div className="min-w-0">
                   <p className="font-semibold">
@@ -880,8 +903,8 @@ function OrderEdit({
       </div>
       {order.courier_consignment_id ? (
         <p className="text-status-new">
-          এই অর্ডারটি আগেই Steadfast-এ পাঠানো হয়েছে। এখানে বদলালে শুধু আপনার প্যানেলে বদলাবে; পার্সেলের
-          তথ্য ও টাকা বদলাতে Steadfast প্যানেলেও ঠিক করুন।
+          এই অর্ডারটি আগেই Steadfast-এ পাঠানো হয়েছে। এখানে বদলালে শুধু আপনার প্যানেলে বদলাবে;
+          পার্সেলের তথ্য ও টাকা বদলাতে Steadfast প্যানেলেও ঠিক করুন।
         </p>
       ) : (
         <p className="text-muted-foreground">
@@ -1101,12 +1124,12 @@ function SettingsForm({ data }: { data: AdminData }) {
             onChange={(e) => setPixel(e.target.value.trim())}
           />
           <p className="mt-2 text-sm text-muted-foreground">
-            খালি রাখলে Pixel বন্ধ। অনুমতি অনুযায়ী PageView ও সফল কম্বো অর্ডারের Purchase পাঠানোর ব্যবস্থা
-            থাকবে।
+            খালি রাখলে Pixel বন্ধ। অনুমতি অনুযায়ী PageView ও সফল কম্বো অর্ডারের Purchase পাঠানোর
+            ব্যবস্থা থাকবে।
           </p>
           <p className="mt-3 text-sm text-muted-foreground">
-            Conversions API: Meta সংযোগের অপেক্ষায়। গোপন Access Token এখানে লিখবেন না; এটি পেজে কখনো
-            প্রকাশ করা হবে না।
+            Conversions API: Meta সংযোগের অপেক্ষায়। গোপন Access Token এখানে লিখবেন না; এটি পেজে
+            কখনো প্রকাশ করা হবে না।
           </p>
         </div>
         <Button
