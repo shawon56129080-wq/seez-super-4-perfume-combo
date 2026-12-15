@@ -436,7 +436,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         </span>
       </div>
       <div className="space-y-2">
-        <Label htmlFor="name">আপনার নাম</Label>
+        <Label htmlFor="name" className="font-classic text-sm leading-6 font-medium">আপনার নাম</Label>
         <Input
           id="name"
           autoComplete="name"
@@ -451,7 +451,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="phone">মোবাইল নম্বর</Label>
+        <Label htmlFor="phone" className="font-classic text-sm leading-6 font-medium">মোবাইল নম্বর</Label>
         <Input
           id="phone"
           type="tel"
@@ -469,7 +469,7 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         {errors.phone && <p className="text-sm text-destructive">{errors.phone}</p>}
       </div>
       <div className="space-y-2">
-        <Label htmlFor="address">সম্পূর্ণ ঠিকানা</Label>
+        <Label htmlFor="address" className="font-classic text-sm leading-6 font-medium">সম্পূর্ণ ঠিকানা</Label>
         <Textarea
           id="address"
           autoComplete="street-address"
@@ -497,12 +497,12 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="quantity">অর্ডারের পরিমাণ</Label>
+        <Label htmlFor="quantity" className="font-classic text-sm leading-6 font-medium">অর্ডারের পরিমাণ</Label>
         <select
           id="quantity"
           value={quantity}
           onChange={(e) => setQuantity(Number(e.target.value))}
-          className="h-12 w-full rounded-md border border-input bg-background px-3 text-base outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
+          className="h-14 w-full rounded-md border border-input bg-background px-4 font-classic text-base leading-relaxed font-medium outline-hidden focus-visible:ring-3 focus-visible:ring-ring/40"
         >
           {Array.from({ length: MAX_QUANTITY }, (_, i) => i + 1).map((q) => (
             <option key={q} value={q}>
@@ -522,11 +522,11 @@ function OrderForm({ price, pixelId }: { price: number; pixelId: string }) {
         type="submit"
         size="lg"
         disabled={!hydrated || order.isPending}
-        className="h-14 w-full rounded-md bg-brand text-lg font-semibold text-brand-foreground hover:bg-brand/90"
+        className="h-14 w-full rounded-md bg-brand font-classic text-lg leading-relaxed font-semibold text-brand-foreground hover:bg-brand/90"
       >
         {order.isPending ? "পাঠানো হচ্ছে…" : "অর্ডার কনফার্ম করুন"}
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="font-classic text-center text-xs leading-6 text-muted-foreground">
         আগে কোনো টাকা দিতে হবে না — ক্যাশ অন ডেলিভারি
       </p>
     </form>

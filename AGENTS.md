@@ -36,6 +36,7 @@ use the editor.
 - Order total calculation, phone validation and the order form schema live in `src/lib/order.ts`; the current combo price comes from `site_settings` and both UI and server use it. The server must fail closed if price lookup fails, preserving historical order totals.
 - Orders are written only by the `placeOrder` server function with the admin client; the `orders` table has no visitor policies, so never insert from the browser.
 - The page is a single Bengali landing page for ad traffic: keep it one route, mobile-first, with the order form on the page.
+- Scope classic Bengali typography to order-form labels, quantity and confirmation copy via the font-classic token; keep customer input fields sans-serif for legibility.
 
 - Admin routes live under `_authenticated`; every private server function validates the bearer and admin role. Admin activation atomically consumes a confirmed-email invite once, so removed roles cannot be reactivated automatically. Role checks accept only the caller's own user ID.
 - Signed-in clients can update only an order's status (column grant). Owner corrections to name, phone, address and total go through the `editOrder` server function (admin check, `orderEditSchema`, admin client) never while a booking is in flight; edits after booking change only the panel's copy, which the form states.

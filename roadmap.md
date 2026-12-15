@@ -1,5 +1,7 @@
 # Current work
 
+- Classic Bengali order-form typography: labels, quantity selector, confirmation button and payment note use a scoped serif token; customer entry fields remain clear sans-serif. Verified at 1280px and 390px including quantity totals; no order submitted. Needs publishing and separate Hostinger deployment.
+
 - Order links target the form directly; form comes before the booking heading and numbered benefits on phone and desktop. Running-app checks passed at 1280px and 390px; no order was submitted. Needs publishing.
 
 - Video thumbnails generated for all three existing videos and automatically during new uploads; horizontal swipe gallery with inline click-to-play. Verified existing thumbnail generation in admin and desktop/mobile storefront: three loaded photos, no video requests before click, single horizontal row, arrows scroll, real inline playback, one active player. New-upload flow was not exercised end to end. Needs publishing; Hostinger storefront deployment remains separate.

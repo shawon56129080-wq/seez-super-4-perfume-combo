@@ -32,6 +32,7 @@
 @theme inline {
   --font-sans: "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Anek Bangla", "Hind Siliguri", ui-sans-serif, sans-serif;
+  --font-classic: "Noto Serif Bengali", "Hind Siliguri", serif;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
   --color-whatsapp: var(--whatsapp);
