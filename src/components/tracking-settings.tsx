@@ -64,7 +64,7 @@ export function TrackingSettings() {
             checked={ads}
             onChange={(e) => setAds(e.target.checked)}
           />
-          বিজ্ঞাপনের ফল ও কুকি — Meta ও TikTok
+          বিজ্ঞাপনের ফল ও কুকি — Meta, TikTok ও Google
         </label>
         <Button
           onClick={() => {

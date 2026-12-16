@@ -1,5 +1,7 @@
 # Current work
 
+- Google Tag Manager container GTM-WRMQWLGZ installs into the main layout head only with advertising permission, with one start event and no duplicate loader. Privacy settings and notice name Google. All 45 tests passed; Chromium verified refusal, acceptance, the correct head script/request and consent withdrawal. The external request was stubbed, so Google receipt and the container's own tag configuration remain unverified. Needs publishing and separate Hostinger deployment.
+
 - TikTok Pixel base code DCH083BC77U8HJIRUC0G is installed in the storefront head behind the existing advertising-consent gate, with page views only and immediate consent withdrawal. Privacy notice and cookie settings name TikTok. All 42 tests passed; Chromium verified no code/request after refusal, the correct Pixel request and page-view command after consent, and revokeConsent on withdrawal. TikTok's external script was stubbed, so provider receipt remains unverified. Needs publishing and separate Hostinger deployment; no customer matching or TikTok Purchase events added.
 
 - Custom order amount: Custom sits above ১ বক্স and reveals a customer-entered whole-order total; standard box prices remain unchanged. Verified on desktop/mobile, including blank validation, switching back to ২ বক্স = ১৫৯৮, a ১৫০০-taka persisted order and its confirmation; test order removed. All 39 tests passed. Needs publishing and separate Hostinger deployment.
