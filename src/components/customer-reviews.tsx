@@ -1,4 +1,5 @@
-import { ChevronLeft, ChevronRight, Play } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -39,35 +40,7 @@ export function CustomerReviews({ reviews }: { reviews: Review[] }) {
         </div>
         {photos.length > 0 && (
           <TabsContent value="photo" className="mt-6">
-            <Slider label="ছবি" testId="photo-reviews" many={photos.length > 1}>
-              {photos.map((r) => (
-                <figure
-                  key={r.id}
-                  className="w-[min(72vw,260px)] shrink-0 snap-start rounded-2xl border border-border bg-card p-2 text-card-foreground"
-                >
-                  <img
-                    src={`/api/site-image/${r.media_path}`}
-                    alt={r.customer_name ? `${r.customer_name}-এর রিভিউ` : "গ্রাহকের রিভিউ"}
-                    loading="lazy"
-                    width={520}
-                    height={650}
-                    className="aspect-[4/5] w-full rounded-xl bg-background object-cover"
-                  />
-                  {(r.caption || r.customer_name) && (
-                    <figcaption className="px-2 pt-3 pb-2">
-                      {r.caption && (
-                        <p className="text-sm leading-relaxed whitespace-pre-line text-muted-foreground">
-                          {r.caption}
-                        </p>
-                      )}
-                      {r.customer_name && (
-                        <p className="mt-2 text-sm font-semibold text-brand">— {r.customer_name}</p>
-                      )}
-                    </figcaption>
-                  )}
-                </figure>
-              ))}
-            </Slider>
+            <PhotoReviews photos={photos} />
           </TabsContent>
         )}
         {videos.length > 0 && (
@@ -80,71 +53,189 @@ export function CustomerReviews({ reviews }: { reviews: Review[] }) {
   );
 }
 
-function VideoReviews({ videos }: { videos: Review[] }) {
-  const [playing, setPlaying] = useState<string | null>(null);
+const cardClass =
+  "group relative block aspect-[9/16] w-[min(60vw,220px)] shrink-0 snap-start overflow-hidden rounded-2xl border border-border bg-card text-left text-card-foreground hover:border-brand focus-visible:border-brand focus-visible:outline-hidden";
+
+/** The whole picture stays visible inside the 9:16 frame; a soft copy of it fills the spare room. */
+function FramedImage({ src, alt }: { src: string; alt: string }) {
   return (
-    <Slider label="ভিডিও" testId="video-reviews" many={videos.length > 1}>
-      {videos.map((r) => {
-        const embed = r.media_path ? null : reviewEmbedUrl(r.video_url);
-        const label = r.caption || r.customer_name || "গ্রাহকের ভিডিও রিভিউ";
-        return (
-          <article
-            key={r.id}
-            className="w-[min(65vw,220px)] shrink-0 snap-start rounded-2xl border border-border bg-card p-2 text-card-foreground"
+    <>
+      <img
+        src={src}
+        alt=""
+        aria-hidden="true"
+        loading="lazy"
+        width={540}
+        height={960}
+        className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl"
+      />
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        width={540}
+        height={960}
+        className="absolute inset-0 size-full object-contain"
+      />
+    </>
+  );
+}
+
+function CardText({ review }: { review: Review }) {
+  if (!review.caption && !review.customer_name) return null;
+  return (
+    <span className="absolute inset-x-0 bottom-0 block bg-linear-to-t from-black/90 via-black/60 to-transparent px-3 pt-10 pb-3">
+      {review.caption && (
+        <span className="line-clamp-2 text-sm leading-snug text-white">{review.caption}</span>
+      )}
+      {review.customer_name && (
+        <span className="mt-1 block truncate text-xs font-semibold text-brand">
+          — {review.customer_name}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Lightbox({
+  title,
+  onClose,
+  children,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/90" />
+        <DialogPrimitive.Content
+          data-testid="review-lightbox"
+          aria-describedby={undefined}
+          className="dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 text-foreground focus:outline-hidden"
+          onClick={(e) => e.target === e.currentTarget && onClose()}
+        >
+          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+          <DialogPrimitive.Close
+            aria-label="বন্ধ করুন"
+            className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full border border-brand/60 bg-black/70 text-brand hover:bg-brand hover:text-brand-foreground"
           >
-            <div className="relative aspect-[9/16] overflow-hidden rounded-xl bg-background">
-              {playing !== r.id ? (
-                <button
-                  type="button"
-                  aria-label={`${label} চালান`}
-                  onClick={() => setPlaying(r.id)}
-                  className="relative flex size-full items-center justify-center"
-                >
-                  {r.thumbnail_path && (
-                    <img
-                      src={`/api/site-image/${r.thumbnail_path}`}
-                      alt=""
-                      loading="lazy"
-                      width={540}
-                      height={960}
-                      className="absolute inset-0 size-full object-cover"
-                    />
-                  )}
-                  <span className="relative flex size-14 items-center justify-center rounded-full border border-brand/60 bg-background/75 text-brand">
-                    <Play className="size-6" />
-                  </span>
-                </button>
-              ) : embed ? (
-                <iframe
-                  src={embed}
-                  title={label}
-                  allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                  allowFullScreen
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  className="size-full border-0"
-                />
-              ) : (
-                <video
-                  controls
-                  autoPlay
-                  preload="none"
-                  playsInline
-                  src={`/api/site-video/${r.media_path}`}
-                  {...(r.thumbnail_path ? { poster: `/api/site-image/${r.thumbnail_path}` } : {})}
-                  className="size-full object-contain"
-                />
-              )}
-            </div>
-            {(r.caption || r.customer_name) && (
-              <div className="px-1 pt-3 pb-1 text-center">
-                {r.caption && <h3 className="truncate text-sm font-semibold">{r.caption}</h3>}
-                {r.customer_name && <p className="truncate text-xs text-brand">{r.customer_name}</p>}
-              </div>
+            <X className="size-6" aria-hidden="true" />
+          </DialogPrimitive.Close>
+          {children}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+function ReviewText({ review }: { review: Review }) {
+  if (!review.caption && !review.customer_name) return null;
+  return (
+    <div className="max-h-[22dvh] w-full max-w-md overflow-y-auto text-center">
+      {review.caption && (
+        <p className="text-sm leading-relaxed whitespace-pre-line text-white">{review.caption}</p>
+      )}
+      {review.customer_name && (
+        <p className="mt-1 text-sm font-semibold text-brand">— {review.customer_name}</p>
+      )}
+    </div>
+  );
+}
+
+function PhotoReviews({ photos }: { photos: Review[] }) {
+  const [open, setOpen] = useState<Review | null>(null);
+  const altFor = (r: Review) =>
+    r.customer_name ? `${r.customer_name}-এর রিভিউ` : "গ্রাহকের রিভিউ";
+  return (
+    <>
+      <Slider label="ছবি" testId="photo-reviews" many={photos.length > 1}>
+        {photos.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            aria-label={`${altFor(r)} বড় করে দেখুন`}
+            onClick={() => setOpen(r)}
+            className={cardClass}
+          >
+            <FramedImage src={`/api/site-image/${r.media_path}`} alt={altFor(r)} />
+            <CardText review={r} />
+          </button>
+        ))}
+      </Slider>
+      {open && (
+        <Lightbox title={altFor(open)} onClose={() => setOpen(null)}>
+          <img
+            src={`/api/site-image/${open.media_path}`}
+            alt={altFor(open)}
+            className="max-h-[calc(100dvh-9rem)] max-w-full rounded-xl object-contain"
+          />
+          <ReviewText review={open} />
+        </Lightbox>
+      )}
+    </>
+  );
+}
+
+function VideoReviews({ videos }: { videos: Review[] }) {
+  const [open, setOpen] = useState<Review | null>(null);
+  const labelFor = (r: Review) => r.caption || r.customer_name || "গ্রাহকের ভিডিও রিভিউ";
+  // A pasted link is framed only here, after the visitor's click, and only through reviewEmbedUrl.
+  const embed = open && !open.media_path ? reviewEmbedUrl(open.video_url) : null;
+  return (
+    <>
+      <Slider label="ভিডিও" testId="video-reviews" many={videos.length > 1}>
+        {videos.map((r) => (
+          <button
+            key={r.id}
+            type="button"
+            aria-label={`${labelFor(r)} চালান`}
+            onClick={() => setOpen(r)}
+            className={cardClass}
+          >
+            {r.thumbnail_path && (
+              <FramedImage src={`/api/site-image/${r.thumbnail_path}`} alt="" />
             )}
-          </article>
-        );
-      })}
-    </Slider>
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex size-14 items-center justify-center rounded-full border border-brand/60 bg-background/75 text-brand group-hover:bg-brand group-hover:text-brand-foreground">
+                <Play className="size-6" aria-hidden="true" />
+              </span>
+            </span>
+            <CardText review={r} />
+          </button>
+        ))}
+      </Slider>
+      {open && (
+        <Lightbox title={labelFor(open)} onClose={() => setOpen(null)}>
+          <div className="aspect-[9/16] h-[min(calc(100dvh-9rem),calc((100vw-2rem)*16/9))] shrink-0 overflow-hidden rounded-xl bg-black">
+            {embed ? (
+              <iframe
+                src={embed}
+                title={labelFor(open)}
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="size-full border-0"
+              />
+            ) : (
+              <video
+                controls
+                autoPlay
+                playsInline
+                preload="auto"
+                src={`/api/site-video/${open.media_path}`}
+                {...(open.thumbnail_path
+                  ? { poster: `/api/site-image/${open.thumbnail_path}` }
+                  : {})}
+                className="size-full object-contain"
+              />
+            )}
+          </div>
+          <ReviewText review={open} />
+        </Lightbox>
+      )}
+    </>
   );
 }
 
