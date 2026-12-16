@@ -306,6 +306,14 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
     onSuccess: (result) => setSelected(result.failed.map((f) => f.id)),
     onSettled: () => qc.invalidateQueries({ queryKey: ["admin"] }),
   });
+  // Keep the icon turning for at least one full turn so a fast reload is still noticeable.
+  const reload = useMutation({
+    mutationFn: () =>
+      Promise.all([
+        qc.refetchQueries({ queryKey: ["admin"], exact: true, type: "active" }),
+        new Promise((resolve) => setTimeout(resolve, 1000)),
+      ]),
+  });
   const busy = send.isPending || bulk.isPending || changeMany.isPending || deleteSelected.isPending;
   const newCount = orders.filter((o) => o.status === "new").length;
   return (
@@ -317,10 +325,12 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
         </p>
         <Button
           variant="outline"
-          onClick={() => qc.refetchQueries({ queryKey: ["admin"], exact: true, type: "active" })}
+          disabled={reload.isPending}
+          aria-busy={reload.isPending}
+          onClick={() => reload.mutate()}
         >
-          <RefreshCw />
-          রিফ্রেশ
+          <RefreshCw className={reload.isPending ? "animate-spin" : undefined} />
+          {reload.isPending ? "রিফ্রেশ হচ্ছে…" : "রিফ্রেশ"}
         </Button>
       </div>
       <CourierConnect ready={data.courierReady} />
