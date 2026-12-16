@@ -9,12 +9,19 @@ export const Route = createFileRoute("/api/site-video/$name")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         return serveSiteVideo(params.name, request, {
           isPublished: async (name) => {
-            const { data, error } = await supabaseAdmin
-              .from("site_videos")
-              .select("id")
-              .eq("file_path", name)
-              .eq("published", true)
-              .limit(1);
+            const { data, error } = name.startsWith("review-")
+              ? await supabaseAdmin
+                  .from("reviews")
+                  .select("id")
+                  .eq("kind", "video")
+                  .eq("media_path", name)
+                  .limit(1)
+              : await supabaseAdmin
+                  .from("site_videos")
+                  .select("id")
+                  .eq("file_path", name)
+                  .eq("published", true)
+                  .limit(1);
             return !error && Boolean(data?.length);
           },
           open: async (name, incoming) => {

@@ -64,6 +64,13 @@
       "when": 1797334397213,
       "tag": "0008_add_customer_order_note",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797425439762,
+      "tag": "0009_create_reviews",
+      "breakpoints": true
     }
   ]
 }

@@ -23,6 +23,14 @@ export const Route = createFileRoute("/api/site-image/$name")({
             .limit(1);
           active = Boolean(data?.length);
         }
+        if (!active && parsed.data.startsWith("review-")) {
+          const { data } = await supabaseAdmin
+            .from("reviews")
+            .select("id")
+            .or(`media_path.eq.${parsed.data},thumbnail_path.eq.${parsed.data}`)
+            .limit(1);
+          active = Boolean(data?.length);
+        }
         if (!active) return new Response("Not found", { status: 404 });
         const { data, error } = await supabaseAdmin.storage
           .from("site-images")

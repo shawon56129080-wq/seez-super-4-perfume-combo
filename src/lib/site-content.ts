@@ -52,7 +52,7 @@ export function parseContent(value: unknown): SiteContent {
 export const mediaNameSchema = z
   .string()
   .regex(
-    /^(combo|vampire|moon|men|women|product|video)-[a-zA-Z0-9-]{10,50}\.(jpg|png|webp|mp4|webm)$/,
+    /^(combo|vampire|moon|men|women|product|video|review)-[a-zA-Z0-9-]{10,50}\.(jpg|png|webp|mp4|webm)$/,
   );
 export const settingsSchema = z.object({
   priceTaka: z.number().int().min(1).max(1000000),

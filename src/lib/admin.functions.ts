@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES } from "./site";
 import { orderEditSchema } from "./order";
+import { reviewEditSchema, reviewSchema } from "./reviews";
 import { mediaNameSchema, productSchema, settingsSchema } from "./site-content";
 
 export const getAdminData = createServerFn({ method: "GET" })
@@ -13,7 +14,7 @@ export const getAdminData = createServerFn({ method: "GET" })
     const { data: allowed, error: roleError } = await context.supabase.rpc("activate_admin");
     if (roleError) throw new Error("অ্যাডমিন অনুমতি যাচাই করা যায়নি।");
     if (!allowed) return { allowed: false as const };
-    const [orders, settings, products, categories, videos] = await Promise.all([
+    const [orders, settings, products, categories, videos, reviews] = await Promise.all([
       context.supabase
         .from("orders")
         .select("*")
@@ -31,8 +32,20 @@ export const getAdminData = createServerFn({ method: "GET" })
         .select("*")
         .order("created_at", { ascending: false })
         .limit(50),
+      context.supabase
+        .from("reviews")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(60),
     ]);
-    if (orders.error || settings.error || products.error || categories.error || videos.error)
+    if (
+      orders.error ||
+      settings.error ||
+      products.error ||
+      categories.error ||
+      videos.error ||
+      reviews.error
+    )
       throw new Error("তথ্য লোড করা যায়নি। আবার চেষ্টা করুন।");
     return {
       allowed: true as const,
@@ -41,6 +54,7 @@ export const getAdminData = createServerFn({ method: "GET" })
       products: products.data,
       categories: categories.data,
       videos: videos.data,
+      reviews: reviews.data,
       courierReady: await (await import("./courier.server")).courierConfigured(),
     };
   });
@@ -435,4 +449,69 @@ export const sendOrderToCourier = createServerFn({ method: "POST" })
         ? "Steadfast থেকে স্পষ্ট উত্তর আসেনি। আবার পাঠানোর আগে Steadfast প্যানেলে পার্সেলটি আছে কি না দেখে নিন।"
         : "Steadfast অর্ডারটি গ্রহণ করেনি। API কী, ফোন নম্বর ও ঠিকানা ঠিক আছে কি না দেখুন।",
     };
+  });
+
+export const saveReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => reviewSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const row = {
+      kind: data.source === "photo" ? "photo" : "video",
+      media_path: data.source === "video-link" ? "" : data.media_path,
+      thumbnail_path: data.source === "video-file" ? data.thumbnail_path : "",
+      video_url: data.source === "video-link" ? data.video_url : "",
+      customer_name: data.customer_name,
+      caption: data.caption,
+    };
+    const { error } = await context.supabase.from("reviews").insert(row);
+    if (error) throw new Error("রিভিউ সেভ হয়নি।");
+    return { ok: true };
+  });
+
+export const updateReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => reviewEditSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { error } = await context.supabase
+      .from("reviews")
+      .update({ customer_name: data.customer_name, caption: data.caption })
+      .eq("id", data.id);
+    if (error) throw new Error("রিভিউ সেভ হয়নি।");
+    return { ok: true };
+  });
+
+export const deleteReview = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { data: row, error } = await context.supabase
+      .from("reviews")
+      .delete()
+      .eq("id", data.id)
+      .select("kind, media_path, thumbnail_path")
+      .maybeSingle();
+    if (error) throw new Error("রিভিউ মুছে ফেলা যায়নি।");
+    if (row) {
+      // The review is already gone from the page; leftover files are unreachable without its row.
+      const images = [row.kind === "photo" ? row.media_path : "", row.thumbnail_path].filter(Boolean);
+      if (images.length) await context.supabase.storage.from("site-images").remove(images);
+      if (row.kind === "video" && row.media_path)
+        await context.supabase.storage.from("site-videos").remove([row.media_path]);
+    }
+    return { ok: true };
   });

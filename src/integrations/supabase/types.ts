@@ -162,6 +162,40 @@ export type Database = {
           },
         ]
       }
+      reviews: {
+        Row: {
+          caption: string
+          created_at: string
+          customer_name: string
+          id: string
+          kind: string
+          media_path: string
+          thumbnail_path: string
+          video_url: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          customer_name?: string
+          id?: string
+          kind: string
+          media_path?: string
+          thumbnail_path?: string
+          video_url?: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          customer_name?: string
+          id?: string
+          kind?: string
+          media_path?: string
+          thumbnail_path?: string
+          video_url?: string
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           content: NonNullable<Json>

@@ -46,3 +46,5 @@ Completed: secure admin access, order list/status updates, editable combo price/
 - Meta Conversions API waits on a linked Meta connection. Browser Pixel receipt waits on the real Pixel ID and Meta Events Manager verification.
 - The owner must sign in using the invited Google email; real Google sign-in has not been exercised by the agent.
 - Published-site image verification waits on publishing; this project currently reports not published. Preview images, including a replacement upload, were checked.
+
+- Customer Reviews section (photo and video tabs above the order form) with a Reviews area in admin for adding, editing text and deleting.

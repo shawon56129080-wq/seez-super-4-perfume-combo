@@ -14,6 +14,7 @@ import {
   Truck,
   Pencil,
   Trash2,
+  Star,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +37,11 @@ import {
   saveVideo,
   toggleVideo,
   setVideoThumbnail,
+  saveReview,
+  updateReview,
+  deleteReview,
 } from "@/lib/admin.functions";
+import { reviewEmbedUrl } from "@/lib/reviews";
 import { captureVideoThumbnail } from "@/lib/video-thumbnail";
 import {
   IMAGE_EXTENSIONS,
@@ -160,6 +165,7 @@ function Admin() {
                 ["images", "ছবি", ImageIcon],
                 ["products", "পণ্য ও ক্যাটাগরি", Package],
                 ["videos", "ভিডিও", Film],
+                ["reviews", "Reviews", Star],
               ].map(([id, label, Icon]) => {
                 const I = Icon as typeof Package;
                 return (
@@ -184,6 +190,7 @@ function Admin() {
             <Images data={data} />
             <Products data={data} />
             <Videos data={data} />
+            <Reviews data={data} />
           </div>
         </div>
       )}
@@ -1579,5 +1586,225 @@ function Videos({ data }: { data: AdminData }) {
       <Feedback error={change.error} success={change.isSuccess} />
       <Feedback error={makeThumbnail.error} success={makeThumbnail.isSuccess} />
     </Section>
+  );
+}
+
+type AdminReview = AdminData["reviews"][number];
+
+function Reviews({ data }: { data: AdminData }) {
+  const photos = data.reviews.filter((r) => r.kind === "photo");
+  const videos = data.reviews.filter((r) => r.kind === "video");
+  return (
+    <Section
+      id="reviews"
+      title="Reviews"
+      subtitle="গ্রাহকের ছবি ও ভিডিও রিভিউ — যোগ করলেই পেজে অর্ডার ফর্মের উপরে দেখাবে।"
+    >
+      <div className="grid gap-8 xl:grid-cols-2">
+        <div>
+          <h3 className="text-lg font-semibold text-brand">Photo Reviews</h3>
+          <ReviewForm kind="photo" />
+          <div className="mt-5 space-y-3">
+            {photos.map((r) => (
+              <ReviewRow key={r.id} review={r} />
+            ))}
+            {photos.length === 0 && (
+              <p className="text-sm text-muted-foreground">এখনো কোনো ছবির রিভিউ নেই।</p>
+            )}
+          </div>
+        </div>
+        <div>
+          <h3 className="text-lg font-semibold text-brand">Video Reviews</h3>
+          <ReviewForm kind="video" />
+          <div className="mt-5 space-y-3">
+            {videos.map((r) => (
+              <ReviewRow key={r.id} review={r} />
+            ))}
+            {videos.length === 0 && (
+              <p className="text-sm text-muted-foreground">এখনো কোনো ভিডিও রিভিউ নেই।</p>
+            )}
+          </div>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function ReviewForm({ kind }: { kind: "photo" | "video" }) {
+  const video = kind === "video";
+  const [name, setName] = useState("");
+  const [caption, setCaption] = useState("");
+  const [link, setLink] = useState("");
+  const [file, setFile] = useState<File | null>(null);
+  const [formKey, setFormKey] = useState(0);
+  const refresh = useRefresh();
+  const call = useServerFn(saveReview);
+  const save = useMutation({
+    mutationFn: async () => {
+      const text = { customer_name: name, caption };
+      if (!video) {
+        if (!file) throw new Error("রিভিউর ছবি বেছে নিন।");
+        return call({
+          data: { source: "photo", media_path: await upload(file, "review"), ...text },
+        });
+      }
+      if (file) {
+        const thumbnail_path = await upload(await captureVideoThumbnail(file), "review");
+        const media_path = await upload(file, "review", true);
+        return call({ data: { source: "video-file", media_path, thumbnail_path, ...text } });
+      }
+      if (!reviewEmbedUrl(link))
+        throw new Error("ভিডিও ফাইল বেছে নিন, অথবা YouTube বা Facebook ভিডিওর লিংক দিন।");
+      return call({ data: { source: "video-link", video_url: link, ...text } });
+    },
+    onSuccess: async () => {
+      setName("");
+      setCaption("");
+      setLink("");
+      setFile(null);
+      setFormKey((k) => k + 1);
+      await refresh();
+    },
+  });
+  return (
+    <form
+      key={formKey}
+      className="mt-4 space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
+      <div>
+        <Label htmlFor={`review-${kind}-file`}>
+          {video ? "ভিডিও ফাইল (MP4/WebM, সর্বোচ্চ ৫০ MB)" : "রিভিউর ছবি (সর্বোচ্চ ৫ MB)"}
+        </Label>
+        <Input
+          id={`review-${kind}-file`}
+          type="file"
+          accept={video ? "video/mp4,video/webm" : "image/jpeg,image/png,image/webp"}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+        />
+      </div>
+      {video && (
+        <div>
+          <Label htmlFor="review-video-link">অথবা ভিডিওর লিংক (YouTube / Facebook)</Label>
+          <Input
+            id="review-video-link"
+            type="url"
+            placeholder="https://"
+            value={link}
+            disabled={Boolean(file)}
+            onChange={(e) => setLink(e.target.value)}
+          />
+        </div>
+      )}
+      <div>
+        <Label htmlFor={`review-${kind}-caption`}>
+          {video ? "শিরোনাম (ঐচ্ছিক)" : "রিভিউর লেখা (ঐচ্ছিক)"}
+        </Label>
+        <Textarea
+          id={`review-${kind}-caption`}
+          rows={2}
+          maxLength={300}
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+        />
+      </div>
+      <div>
+        <Label htmlFor={`review-${kind}-name`}>গ্রাহকের নাম (ঐচ্ছিক)</Label>
+        <Input
+          id={`review-${kind}-name`}
+          maxLength={80}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+      <Button disabled={save.isPending}>
+        {save.isPending ? "আপলোড হচ্ছে…" : video ? "ভিডিও রিভিউ যোগ করুন" : "ছবির রিভিউ যোগ করুন"}
+      </Button>
+      <Feedback error={save.error} success={save.isSuccess} />
+    </form>
+  );
+}
+
+function ReviewRow({ review }: { review: AdminReview }) {
+  const [name, setName] = useState(review.customer_name);
+  const [caption, setCaption] = useState(review.caption);
+  const refresh = useRefresh();
+  const update = useServerFn(updateReview);
+  const remove = useServerFn(deleteReview);
+  const save = useMutation({
+    mutationFn: () => update({ data: { id: review.id, customer_name: name, caption } }),
+    onSuccess: refresh,
+  });
+  const del = useMutation({
+    mutationFn: () => remove({ data: { id: review.id } }),
+    onSuccess: refresh,
+  });
+  const image = review.kind === "photo" ? review.media_path : review.thumbnail_path;
+  return (
+    <div
+      data-testid="review-row"
+      className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-lg border border-border p-3"
+    >
+      {image ? (
+        <img
+          src={`/api/site-image/${image}`}
+          alt=""
+          loading="lazy"
+          width={64}
+          height={80}
+          className="h-20 w-16 rounded-md object-cover"
+        />
+      ) : (
+        <span className="flex h-20 w-16 items-center justify-center rounded-md bg-background text-brand">
+          <Film className="size-5" />
+        </span>
+      )}
+      <div className="min-w-0 space-y-2">
+        {review.video_url && (
+          <p className="truncate text-xs text-muted-foreground">{review.video_url}</p>
+        )}
+        <Input
+          aria-label={review.kind === "video" ? "শিরোনাম" : "রিভিউর লেখা"}
+          placeholder={review.kind === "video" ? "শিরোনাম" : "রিভিউর লেখা"}
+          maxLength={300}
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+        />
+        <Input
+          aria-label="গ্রাহকের নাম"
+          placeholder="গ্রাহকের নাম"
+          maxLength={80}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={save.isPending}
+            onClick={() => save.mutate()}
+          >
+            <Pencil />
+            সেভ করুন
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="border-destructive/60 text-destructive"
+            disabled={del.isPending}
+            onClick={() => {
+              if (window.confirm("এই রিভিউটি স্থায়ীভাবে মুছে ফেলবেন?")) del.mutate();
+            }}
+          >
+            <Trash2 />
+            মুছে ফেলুন
+          </Button>
+        </div>
+        <Feedback error={save.error ?? del.error} success={save.isSuccess} />
+      </div>
+    </div>
   );
 }

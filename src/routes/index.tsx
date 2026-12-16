@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 
 import logoAsset from "@/assets/logo.png.asset.json";
 import { ChatButtons } from "@/components/chat-buttons";
+import { CustomerReviews } from "@/components/customer-reviews";
 import { HeroGallery } from "@/components/hero-gallery";
 import { VideoGallery } from "@/components/video-gallery";
 import { Button } from "@/components/ui/button";
@@ -310,6 +311,11 @@ function Index() {
               </div>
             )}
             {catalog.videos.length > 0 && <VideoGallery videos={catalog.videos} />}
+          </section>
+        )}
+        {catalog.reviews.length > 0 && (
+          <section className="mx-auto max-w-5xl px-5 pb-16 md:pb-24">
+            <CustomerReviews reviews={catalog.reviews} />
           </section>
         )}
       </div>

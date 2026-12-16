@@ -55,4 +55,6 @@ use the editor.
 - Admin order list rules (courier eligibility, bulk picks, age cut-off, status colours) live in `order-admin.ts`; bulk courier sends loop the single-order `sendOrderToCourier` so every parcel keeps its server-side claim. Orders older than the owner's keep period are deleted by a nightly SQL-only database job, at the owner's explicit request.
 - Courier keys entered in admin live in `courier_settings`, a server-only table with no client policies; they are verified with Steadfast before saving and never returned to the browser. Project secrets are only a fallback.
 - Single and bulk order deletion use the admin-checked `deleteOrders` function and block in-flight bookings; booked orders may be removed from the panel with confirmation that this does not cancel a courier parcel.
-- Capture video thumbnails during admin upload with `video-thumbnail.ts`, store them in the private image bucket and reference `site_videos.thumbnail_path`; serve only published references through the no-store thumbnail handler. `VideoGallery` stays horizontal and loads video bytes only after a play click.
+- Capture video thumbnails at admin upload (`video-thumbnail.ts`) into the private image bucket as `site_videos.thumbnail_path`; serve only published references, no-store. `VideoGallery` stays horizontal and loads video bytes only after a play click.
+
+- Reviews: `reviews` table + `reviews.ts`; frame links only via `reviewEmbedUrl` after a play click; `review-` files are served only while a row references them.
