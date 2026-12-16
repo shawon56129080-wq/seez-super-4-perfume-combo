@@ -1,7 +1,7 @@
-import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 
+import { Lightbox, VIDEO_FRAME_CLASS } from "@/components/media-lightbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { reviewEmbedUrl, type Review } from "@/lib/reviews";
 
@@ -97,39 +97,6 @@ function CardText({ review }: { review: Review }) {
   );
 }
 
-function Lightbox({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <DialogPrimitive.Root open onOpenChange={(open) => !open && onClose()}>
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/90" />
-        <DialogPrimitive.Content
-          data-testid="review-lightbox"
-          aria-describedby={undefined}
-          className="dark fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 p-4 text-foreground focus:outline-hidden"
-          onClick={(e) => e.target === e.currentTarget && onClose()}
-        >
-          <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
-          <DialogPrimitive.Close
-            aria-label="বন্ধ করুন"
-            className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center rounded-full border border-brand/60 bg-black/70 text-brand hover:bg-brand hover:text-brand-foreground"
-          >
-            <X className="size-6" aria-hidden="true" />
-          </DialogPrimitive.Close>
-          {children}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
-    </DialogPrimitive.Root>
-  );
-}
-
 function ReviewText({ review }: { review: Review }) {
   if (!review.caption && !review.customer_name) return null;
   return (
@@ -194,9 +161,7 @@ function VideoReviews({ videos }: { videos: Review[] }) {
             onClick={() => setOpen(r)}
             className={cardClass}
           >
-            {r.thumbnail_path && (
-              <FramedImage src={`/api/site-image/${r.thumbnail_path}`} alt="" />
-            )}
+            {r.thumbnail_path && <FramedImage src={`/api/site-image/${r.thumbnail_path}`} alt="" />}
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex size-14 items-center justify-center rounded-full border border-brand/60 bg-background/75 text-brand group-hover:bg-brand group-hover:text-brand-foreground">
                 <Play className="size-6" aria-hidden="true" />
@@ -208,7 +173,7 @@ function VideoReviews({ videos }: { videos: Review[] }) {
       </Slider>
       {open && (
         <Lightbox title={labelFor(open)} onClose={() => setOpen(null)}>
-          <div className="aspect-[9/16] h-[min(calc(100dvh-9rem),calc((100vw-2rem)*16/9))] shrink-0 overflow-hidden rounded-xl bg-black">
+          <div className={VIDEO_FRAME_CLASS}>
             {embed ? (
               <iframe
                 src={embed}
@@ -273,11 +238,21 @@ function Slider({
       </div>
       {many && (
         <div className="mt-3 flex items-center justify-center gap-3">
-          <button type="button" aria-label={`আগের ${label}`} onClick={() => move(-1)} className={arrow}>
+          <button
+            type="button"
+            aria-label={`আগের ${label}`}
+            onClick={() => move(-1)}
+            className={arrow}
+          >
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
           <p className="text-sm text-muted-foreground">সোয়াইপ করে দেখুন</p>
-          <button type="button" aria-label={`পরের ${label}`} onClick={() => move(1)} className={arrow}>
+          <button
+            type="button"
+            aria-label={`পরের ${label}`}
+            onClick={() => move(1)}
+            className={arrow}
+          >
             <ChevronRight className="size-5" aria-hidden="true" />
           </button>
         </div>

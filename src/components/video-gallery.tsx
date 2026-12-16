@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useRef, useState } from "react";
+import { Lightbox, VIDEO_FRAME_CLASS } from "@/components/media-lightbox";
 import { Button } from "@/components/ui/button";
 
 type Video = { id: string; title: string; file_path: string; thumbnail_path: string };
 
 export function VideoGallery({ videos }: { videos: Video[] }) {
   const track = useRef<HTMLDivElement>(null);
-  const [playing, setPlaying] = useState<string | null>(null);
+  const [open, setOpen] = useState<Video | null>(null);
   function move(direction: number) {
     const el = track.current;
     if (!el) return;
@@ -38,45 +39,49 @@ export function VideoGallery({ videos }: { videos: Video[] }) {
             className="w-[min(65vw,220px)] shrink-0 snap-start rounded-2xl border border-border bg-card p-2 text-card-foreground"
           >
             <div className="relative aspect-[9/16] overflow-hidden rounded-xl bg-background">
-              {playing === v.id ? (
-                <video
-                  controls
-                  autoPlay
-                  preload="none"
-                  playsInline
-                  src={`/api/site-video/${v.file_path}`}
-                  poster={
-                    v.thumbnail_path ? `/api/site-video-thumbnail/${v.thumbnail_path}` : undefined
-                  }
-                  className="size-full object-contain"
-                />
-              ) : (
-                <button
-                  type="button"
-                  aria-label={`${v.title} ভিডিও চালান`}
-                  onClick={() => setPlaying(v.id)}
-                  className="relative flex size-full items-center justify-center"
-                >
-                  {v.thumbnail_path && (
-                    <img
-                      src={`/api/site-video-thumbnail/${v.thumbnail_path}`}
-                      alt={v.title}
-                      loading="lazy"
-                      width={540}
-                      height={960}
-                      className="absolute inset-0 size-full object-cover"
-                    />
-                  )}
-                  <span className="relative flex size-14 items-center justify-center rounded-full border border-brand/60 bg-background/75 text-brand">
-                    <Play className="size-6" />
-                  </span>
-                </button>
-              )}
+              <button
+                type="button"
+                aria-label={`${v.title} ভিডিও চালান`}
+                onClick={() => setOpen(v)}
+                className="relative flex size-full items-center justify-center"
+              >
+                {v.thumbnail_path && (
+                  <img
+                    src={`/api/site-video-thumbnail/${v.thumbnail_path}`}
+                    alt={v.title}
+                    loading="lazy"
+                    width={540}
+                    height={960}
+                    className="absolute inset-0 size-full object-cover"
+                  />
+                )}
+                <span className="relative flex size-14 items-center justify-center rounded-full border border-brand/60 bg-background/75 text-brand">
+                  <Play className="size-6" />
+                </span>
+              </button>
             </div>
             <h3 className="truncate px-1 pt-3 pb-1 text-center text-sm font-semibold">{v.title}</h3>
           </article>
         ))}
       </div>
+      {open && (
+        <Lightbox title={open.title} onClose={() => setOpen(null)}>
+          <div className={VIDEO_FRAME_CLASS}>
+            <video
+              controls
+              autoPlay
+              playsInline
+              preload="auto"
+              src={`/api/site-video/${open.file_path}`}
+              {...(open.thumbnail_path
+                ? { poster: `/api/site-video-thumbnail/${open.thumbnail_path}` }
+                : {})}
+              className="size-full object-contain"
+            />
+          </div>
+          <p className="text-center text-sm font-semibold text-white">{open.title}</p>
+        </Lightbox>
+      )}
     </div>
   );
 }
