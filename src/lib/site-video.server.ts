@@ -32,5 +32,7 @@ async function servePublishedMedia(
     const value = upstream.headers.get(key);
     if (value) responseHeaders.set(key, value);
   }
+  // Tell players they may jump ahead without downloading everything in between.
+  if (upstream.status !== 416) responseHeaders.set("Accept-Ranges", "bytes");
   return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
 }

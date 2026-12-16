@@ -7,8 +7,12 @@ export const Route = createFileRoute("/api/site-video/$name")({
     handlers: {
       GET: async ({ params, request }) => {
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        // Signing starts alongside the publication check to cut the wait before the first frame;
+        // the link is used only after that check passes and never leaves the server.
+        let signed: ReturnType<ReturnType<typeof supabaseAdmin.storage.from>["createSignedUrl"]>;
         return serveSiteVideo(params.name, request, {
           isPublished: async (name) => {
+            signed = supabaseAdmin.storage.from("site-videos").createSignedUrl(name, 30);
             const { data, error } = name.startsWith("review-")
               ? await supabaseAdmin
                   .from("reviews")
@@ -24,10 +28,8 @@ export const Route = createFileRoute("/api/site-video/$name")({
                   .limit(1);
             return !error && Boolean(data?.length);
           },
-          open: async (name, incoming) => {
-            const { data, error } = await supabaseAdmin.storage
-              .from("site-videos")
-              .createSignedUrl(name, 30);
+          open: async (_name, incoming) => {
+            const { data, error } = await signed;
             if (error || !data) return null;
             const headers = new Headers();
             const range = incoming.headers.get("Range");

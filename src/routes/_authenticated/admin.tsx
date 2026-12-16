@@ -36,6 +36,7 @@ import {
   saveCategory,
   saveVideo,
   toggleVideo,
+  deleteVideo,
   setVideoThumbnail,
   saveReview,
   updateReview,
@@ -43,6 +44,7 @@ import {
 } from "@/lib/admin.functions";
 import { reviewEmbedUrl } from "@/lib/reviews";
 import { captureVideoThumbnail } from "@/lib/video-thumbnail";
+import { mp4FastStart } from "@/lib/mp4-faststart";
 import {
   IMAGE_EXTENSIONS,
   IMAGE_SLOTS,
@@ -1167,9 +1169,11 @@ async function upload(file: File, prefix: string, video = false) {
   if (file.size > (video ? 50 : 5) * 1024 * 1024)
     throw new Error(video ? "ভিডিও সর্বোচ্চ ৫০ MB হতে পারবে।" : "ছবি সর্বোচ্চ ৫ MB হতে পারবে।");
   const path = `${prefix}-${Date.now()}.${ext}`;
+  // Phone MP4s keep their index at the end; moving it first lets visitors start playback at once.
+  const fast = ext === "mp4" ? mp4FastStart(new Uint8Array(await file.arrayBuffer())) : null;
   const { error } = await supabase.storage
     .from(video ? "site-videos" : "site-images")
-    .upload(path, file, { contentType: file.type });
+    .upload(path, fast ? new Blob([fast], { type: file.type }) : file, { contentType: file.type });
   if (error) throw new Error("আপলোড হয়নি। আবার চেষ্টা করুন।");
   return path;
 }
@@ -1504,6 +1508,8 @@ function Videos({ data }: { data: AdminData }) {
     },
   });
   const change = useMutation({ mutationFn: toggle, onSuccess: refresh });
+  const removeVideo = useServerFn(deleteVideo);
+  const remove = useMutation({ mutationFn: removeVideo, onSuccess: refresh });
   const setThumbnail = useServerFn(setVideoThumbnail);
   const makeThumbnail = useMutation({
     mutationFn: async (v: AdminData["videos"][number]) => {
@@ -1580,10 +1586,23 @@ function Videos({ data }: { data: AdminData }) {
             >
               {v.published ? "লুকান" : "প্রকাশ করুন"}
             </Button>
+            <Button
+              variant="outline"
+              className="border-destructive/60 text-destructive"
+              disabled={remove.isPending}
+              onClick={() => {
+                if (window.confirm(`"${v.title}" ভিডিওটি স্থায়ীভাবে মুছে ফেলবেন?`))
+                  remove.mutate({ data: { id: v.id } });
+              }}
+            >
+              <Trash2 />
+              মুছে ফেলুন
+            </Button>
           </div>
         ))}
       </div>
       <Feedback error={change.error} success={change.isSuccess} />
+      <Feedback error={remove.error} success={remove.isSuccess} />
       <Feedback error={makeThumbnail.error} success={makeThumbnail.isSuccess} />
     </Section>
   );

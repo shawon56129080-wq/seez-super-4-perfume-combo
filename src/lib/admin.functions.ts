@@ -352,6 +352,31 @@ export const toggleVideo = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteVideo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { data: row, error } = await context.supabase
+      .from("site_videos")
+      .delete()
+      .eq("id", data.id)
+      .select("file_path, thumbnail_path")
+      .maybeSingle();
+    if (error) throw new Error("ভিডিও মুছে ফেলা যায়নি।");
+    if (row) {
+      // The video is already off the page; leftover files are unreachable without its row.
+      await context.supabase.storage.from("site-videos").remove([row.file_path]);
+      if (row.thumbnail_path)
+        await context.supabase.storage.from("site-images").remove([row.thumbnail_path]);
+    }
+    return { ok: true };
+  });
+
 export const setVideoThumbnail = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) =>
