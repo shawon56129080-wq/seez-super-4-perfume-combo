@@ -118,7 +118,7 @@ function Index() {
   return (
     <div className="min-h-screen">
       <div className="dark bg-background text-foreground">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2 md:px-5 md:py-4">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-1.5 md:px-5 md:py-4">
           <img
             src={logoAsset.url}
             alt="SEEZ — Little is Enough"
@@ -128,10 +128,10 @@ function Index() {
           />
         </header>
 
-        <main className="mx-auto grid max-w-5xl gap-5 px-4 pt-3 pb-8 md:grid-cols-2 md:items-center md:gap-14 md:px-5 md:pt-14 md:pb-20">
+        <main className="mx-auto grid max-w-5xl gap-4 px-4 pt-2 pb-6 md:grid-cols-2 md:items-center md:gap-14 md:px-5 md:pt-14 md:pb-20">
           <div>
             <Eyebrow>Super 4 Combo Offer</Eyebrow>
-            <h1 className="mt-2 font-display text-[2rem] leading-[1.15] font-bold md:mt-5 md:text-6xl">
+            <h1 className="mt-1 font-display text-[1.875rem] leading-[1.1] font-bold md:mt-5 md:text-6xl">
               {content.headline === "৪টি ভিন্ন প্রিমিয়াম পারফিউম" ? (
                 <>
                   ৪টি ভিন্ন <span className="text-brand">প্রিমিয়াম</span> পারফিউম
@@ -140,16 +140,16 @@ function Index() {
                 content.headline
               )}
             </h1>
-            <p className="mt-2 text-sm text-muted-foreground md:mt-5 md:text-lg">
+            <p className="mt-1 text-sm text-muted-foreground md:mt-5 md:text-lg">
               {content.description}
             </p>
-            <div className="mt-3 flex items-baseline gap-2 md:mt-8">
+            <div className="mt-2 flex items-baseline gap-2 md:mt-8">
               <p className="text-xs tracking-widest text-muted-foreground uppercase">মাত্র</p>
               <p className="font-display text-2xl leading-none font-bold md:text-3xl">
                 ৳{toBnDigits(price)}
               </p>
             </div>
-            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground md:mt-6 md:text-sm">
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground md:mt-6 md:gap-x-5 md:gap-y-2 md:text-sm">
               {["Cash on Delivery", "Free Delivery", "Surprise Gift"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-brand" aria-hidden="true" />
