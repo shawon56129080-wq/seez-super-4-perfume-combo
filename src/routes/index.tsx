@@ -118,26 +118,20 @@ function Index() {
   return (
     <div className="min-h-screen">
       <div className="dark bg-background text-foreground">
-        <header className="mx-auto flex max-w-5xl items-center justify-between px-5 py-4">
+        <header className="mx-auto flex max-w-5xl items-center justify-between px-4 py-2 md:px-5 md:py-4">
           <img
             src={logoAsset.url}
             alt="SEEZ — Little is Enough"
             width={615}
             height={330}
-            className="h-11 w-auto"
+            className="h-9 w-auto md:h-11"
           />
-          <a
-            href="#order"
-            className="rounded-full border border-brand/60 px-4 py-1.5 text-sm font-medium text-brand transition-colors hover:bg-brand hover:text-brand-foreground"
-          >
-            অর্ডার করুন
-          </a>
         </header>
 
-        <main className="mx-auto grid max-w-5xl gap-10 px-5 pt-8 pb-14 md:grid-cols-2 md:items-center md:gap-14 md:pt-14 md:pb-20">
+        <main className="mx-auto grid max-w-5xl gap-5 px-4 pt-3 pb-8 md:grid-cols-2 md:items-center md:gap-14 md:px-5 md:pt-14 md:pb-20">
           <div>
             <Eyebrow>Super 4 Combo Offer</Eyebrow>
-            <h1 className="mt-5 font-display text-[2.6rem] leading-[1.15] font-bold md:text-6xl">
+            <h1 className="mt-2 font-display text-[2rem] leading-[1.15] font-bold md:mt-5 md:text-6xl">
               {content.headline === "৪টি ভিন্ন প্রিমিয়াম পারফিউম" ? (
                 <>
                   ৪টি ভিন্ন <span className="text-brand">প্রিমিয়াম</span> পারফিউম
@@ -146,23 +140,16 @@ function Index() {
                 content.headline
               )}
             </h1>
-            <p className="mt-5 text-lg text-muted-foreground">{content.description}</p>
-            <div className="mt-8 flex items-center gap-5">
-              <Button
-                asChild
-                size="lg"
-                className="h-14 flex-1 rounded-md bg-brand text-base font-semibold text-brand-foreground hover:bg-brand/90 md:flex-none md:px-10"
-              >
-                <a href="#order">
-                  এখনই অর্ডার করুন <ArrowRight aria-hidden="true" />
-                </a>
-              </Button>
-              <div>
-                <p className="text-xs tracking-widest text-muted-foreground uppercase">মাত্র</p>
-                <p className="font-display text-3xl leading-none font-bold">৳{toBnDigits(price)}</p>
-              </div>
+            <p className="mt-2 text-sm text-muted-foreground md:mt-5 md:text-lg">
+              {content.description}
+            </p>
+            <div className="mt-3 flex items-baseline gap-2 md:mt-8">
+              <p className="text-xs tracking-widest text-muted-foreground uppercase">মাত্র</p>
+              <p className="font-display text-2xl leading-none font-bold md:text-3xl">
+                ৳{toBnDigits(price)}
+              </p>
             </div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground md:mt-6 md:text-sm">
               {["Cash on Delivery", "Free Delivery", "Surprise Gift"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-brand" aria-hidden="true" />
@@ -172,7 +159,7 @@ function Index() {
             </ul>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3 md:space-y-4">
             <div className="relative">
               <HeroGallery
                 urls={heroImageUrls(settings.images)}
@@ -192,25 +179,19 @@ function Index() {
             <Button
               asChild
               size="lg"
-              className="h-16 w-full rounded-xl bg-brand text-xl font-bold text-brand-foreground hover:bg-brand/90"
+              className="h-12 w-full rounded-xl bg-brand text-lg font-bold text-brand-foreground hover:bg-brand/90 md:h-16 md:text-xl"
             >
-              <a
-                href="#order"
-                onClick={(event) => {
-                  event.preventDefault();
-                  document.getElementById("order")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                Order Now <ArrowRight className="size-5" aria-hidden="true" />
+              <a href="#order">
+                অর্ডার করুন <ArrowRight className="size-5" aria-hidden="true" />
               </a>
             </Button>
           </div>
 
-          <ul className="grid grid-cols-2 gap-3 border-t border-border pt-6 md:col-span-2 md:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-2 border-t border-border pt-4 md:col-span-2 md:grid-cols-4 md:gap-3 md:pt-6">
             {perfumes.map((p) => (
               <li
                 key={p.name}
-                className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
+                className="flex items-center gap-2 rounded-xl border border-border bg-card p-2.5 md:gap-3 md:p-3"
               >
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-brand/50 text-xs text-brand">
                   {p.no}
@@ -225,7 +206,10 @@ function Index() {
 
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border md:col-span-2 md:grid-cols-4">
             {stats.map((s) => (
-              <div key={s.label} className="flex flex-col-reverse bg-card px-4 py-6 text-center">
+              <div
+                key={s.label}
+                className="flex flex-col-reverse bg-card px-3 py-4 text-center md:px-4 md:py-6"
+              >
                 <dt className="mt-1 text-sm text-muted-foreground">{s.label}</dt>
                 <dd className="font-display text-3xl font-bold text-brand">{s.value}</dd>
               </div>

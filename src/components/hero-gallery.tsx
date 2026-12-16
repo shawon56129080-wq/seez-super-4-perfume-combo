@@ -25,7 +25,7 @@ export function HeroGallery({ urls, alt }: { urls: string[]; alt: string }) {
           const el = e.currentTarget;
           if (el.clientWidth > 0) setIndex(Math.round(el.scrollLeft / el.clientWidth));
         }}
-        className="flex aspect-[4/5] snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-3xl border border-border [scrollbar-width:none]"
+        className="flex aspect-square snap-x snap-mandatory overflow-x-auto overscroll-x-contain rounded-2xl border border-border [scrollbar-width:none] md:aspect-[4/5] md:rounded-3xl"
       >
         {urls.map((url, i) => (
           <img
@@ -34,7 +34,9 @@ export function HeroGallery({ urls, alt }: { urls: string[]; alt: string }) {
             alt={many ? `${alt} — ছবি ${toBnDigits(i + 1)}` : alt}
             width={509}
             height={684}
-            {...(i === 0 ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
+            {...(i === 0
+              ? { fetchPriority: "high" as const, loading: "eager" as const }
+              : { loading: "lazy" as const })}
             className="h-full w-full shrink-0 snap-center object-cover"
           />
         ))}
