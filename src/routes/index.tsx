@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { MAX_ORDER_TOTAL, MAX_QUANTITY, orderSchema, orderTotal, toBnDigits } from "@/lib/order";
 import { catalogQuery } from "@/lib/catalog.functions";
 import { startPixel, trackPurchase } from "@/lib/pixel";
+import { startTikTokPixel } from "@/lib/tiktok-pixel";
 import { placeOrder } from "@/lib/order.functions";
 import { DEFAULT_PRICE_TAKA } from "@/lib/site";
 import { siteSettingsQuery } from "@/lib/site.functions";
@@ -98,6 +99,7 @@ function Index() {
   const { data: catalog } = useSuspenseQuery(catalogQuery);
   const content = settings.content;
   useEffect(() => startPixel(settings.pixelId), [settings.pixelId]);
+  useEffect(() => startTikTokPixel(), []);
   const imageUrls = resolveImageUrls(settings.images);
   const perfumes = perfumeList.map((p) => ({
     ...p,

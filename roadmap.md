@@ -1,5 +1,7 @@
 # Current work
 
+- TikTok Pixel base code DCH083BC77U8HJIRUC0G is installed in the storefront head behind the existing advertising-consent gate, with page views only and immediate consent withdrawal. Privacy notice and cookie settings name TikTok. All 42 tests passed; Chromium verified no code/request after refusal, the correct Pixel request and page-view command after consent, and revokeConsent on withdrawal. TikTok's external script was stubbed, so provider receipt remains unverified. Needs publishing and separate Hostinger deployment; no customer matching or TikTok Purchase events added.
+
 - Custom order amount: Custom sits above ১ বক্স and reveals a customer-entered whole-order total; standard box prices remain unchanged. Verified on desktop/mobile, including blank validation, switching back to ২ বক্স = ১৫৯৮, a ১৫০০-taka persisted order and its confirmation; test order removed. All 39 tests passed. Needs publishing and separate Hostinger deployment.
 
 - Phone-only orders: name/address optional, one box by default, valid phone still mandatory; admin shows missing details without inventing customer data. Verified blank/invalid phone rejection, mobile phone-only submission and saved admin order after reload; test order removed. All 37 tests passed. Needs publishing and separate Hostinger deployment.
