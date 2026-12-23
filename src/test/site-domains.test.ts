@@ -24,11 +24,18 @@ describe("storefront and admin addresses", () => {
       "https://id-preview--9970d72a-fd4e-4c25-80ba-19fef6c8d701.lovable.app",
       "https://seez-scent-surprise-box.lovable.app",
       "https://admin.seezperfume.shop.other.example",
-    ]) expect(adminLandingPath(new URL(origin))).toBeNull();
+    ])
+      expect(adminLandingPath(new URL(origin))).toBeNull();
   });
 
   it("does not intercept admin pages, sign-in callbacks, media, or mutations", () => {
-    for (const path of ["/admin", "/auth", "/auth-callback?code=example", "/api/site-video/example.mp4", "/_serverFn/example"])
+    for (const path of [
+      "/admin",
+      "/auth",
+      "/auth-callback?code=example",
+      "/api/site-video/example.mp4",
+      "/_serverFn/example",
+    ])
       expect(adminLandingPath(new URL(path, "https://admin.seezperfume.shop"))).toBeNull();
     expect(adminLandingPath(new URL("https://admin.seezperfume.shop/"), "POST")).toBeNull();
   });

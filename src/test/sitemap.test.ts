@@ -5,12 +5,34 @@ import { sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
 describe("sitemap rules", () => {
   it("lists public pages but not private subtrees or sign-in", () => {
     const root = createRootRoute({ staticData: { sitemap: false } });
-    const home = createRoute({ getParentRoute: () => root, path: "/", staticData: { sitemap: true } });
-    const privacy = createRoute({ getParentRoute: () => root, path: "privacy", staticData: { sitemap: true } });
-    const auth = createRoute({ getParentRoute: () => root, path: "auth", staticData: { sitemap: false } });
-    const privateParent = createRoute({ getParentRoute: () => root, id: "_private", staticData: { sitemap: "exclude-subtree" } });
-    const admin = createRoute({ getParentRoute: () => privateParent, path: "admin", staticData: { sitemap: true } });
-    const router = createRouter({ routeTree: root.addChildren([home, privacy, auth, privateParent.addChildren([admin])]) });
+    const home = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      staticData: { sitemap: true },
+    });
+    const privacy = createRoute({
+      getParentRoute: () => root,
+      path: "privacy",
+      staticData: { sitemap: true },
+    });
+    const auth = createRoute({
+      getParentRoute: () => root,
+      path: "auth",
+      staticData: { sitemap: false },
+    });
+    const privateParent = createRoute({
+      getParentRoute: () => root,
+      id: "_private",
+      staticData: { sitemap: "exclude-subtree" },
+    });
+    const admin = createRoute({
+      getParentRoute: () => privateParent,
+      path: "admin",
+      staticData: { sitemap: true },
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([home, privacy, auth, privateParent.addChildren([admin])]),
+    });
     expect(sitemapStaticPaths(router)).toEqual(["/", "/privacy"]);
   });
 
@@ -19,6 +41,8 @@ describe("sitemap rules", () => {
     expect(xml).toContain("<loc>https://admin.seezperfume.shop/</loc>");
     expect(xml).toContain("<loc>https://admin.seezperfume.shop/privacy</loc>");
     expect(xml).not.toContain("lastmod");
-    expect(() => sitemapXML("https://admin.seezperfume.shop", [{ path: "//other.example/" }])).toThrow("Invalid sitemap path");
+    expect(() =>
+      sitemapXML("https://admin.seezperfume.shop", [{ path: "//other.example/" }]),
+    ).toThrow("Invalid sitemap path");
   });
 });

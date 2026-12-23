@@ -21,7 +21,7 @@ async function ensurePixel(id: string) {
   const w = globals();
   if (!w.fbq) {
     const fbq = ((...args: unknown[]) => {
-      if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
+      if (fbq.callMethod) fbq.callMethod(...args);
       else fbq.queue.push(args);
     }) as PixelFunction;
     fbq.queue = [];
