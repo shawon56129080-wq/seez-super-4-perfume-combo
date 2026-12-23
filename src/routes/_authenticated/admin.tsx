@@ -1,7 +1,13 @@
-import { queryOptions, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Package,
   Settings,
@@ -28,6 +34,8 @@ import {
   updateOrdersStatus,
   deleteOrders,
   editOrder,
+  updateOrderNote,
+  getStorageUsage,
   saveCourierKeys,
   sendOrderToCourier,
   setSiteImage,
@@ -187,6 +195,7 @@ function Admin() {
             </nav>
           </aside>
           <div className="min-w-0 space-y-8">
+            <StorageUsage />
             <Orders data={data} search={orderSearch} />
             <SettingsForm data={data} />
             <Images data={data} />
@@ -238,6 +247,77 @@ function useRefresh() {
       qc.invalidateQueries({ queryKey: ["catalog"] }),
     ]);
   };
+}
+
+function StorageUsage() {
+  const loadUsage = useServerFn(getStorageUsage);
+  const usage = useQuery({
+    queryKey: ["storage-usage"],
+    queryFn: () => loadUsage(),
+  });
+  const shownUsage =
+    usage.data?.usedBytes === undefined
+      ? null
+      : usage.data.usedBytes >= 1024 ** 3
+        ? `${(usage.data.usedBytes / 1024 ** 3).toFixed(2)} GB`
+        : `${(usage.data.usedBytes / 1024 ** 2).toFixed(2)} MB`;
+
+  return (
+    <section
+      aria-labelledby="storage-usage-title"
+      className="rounded-2xl border border-border bg-card p-5 sm:p-7"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="storage-usage-title" className="font-display text-2xl font-bold">
+            Storage Usage
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            site-images ও site-videos bucket-এর ফাইল তালিকা থেকে হিসাব।
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          disabled={usage.isFetching}
+          aria-busy={usage.isFetching}
+          onClick={() => void usage.refetch()}
+        >
+          <RefreshCw className={usage.isFetching ? "animate-spin" : undefined} />
+          {usage.isFetching ? "রিফ্রেশ হচ্ছে…" : "Refresh"}
+        </Button>
+      </div>
+      <div className="mt-5">
+        {usage.isPending ? (
+          <p className="text-sm text-muted-foreground" role="status">
+            স্টোরেজের ব্যবহার লোড হচ্ছে…
+          </p>
+        ) : usage.isError ? (
+          <p className="text-sm text-destructive" role="alert">
+            {usage.error instanceof Error
+              ? usage.error.message
+              : "স্টোরেজের ব্যবহার পাওয়া যায়নি।"}
+          </p>
+        ) : (
+          <>
+            <p className="text-lg font-semibold">
+              Used: {shownUsage}{" "}
+              <span className="text-sm font-normal text-muted-foreground">
+                ({toBnDigits(usage.data.fileCount)}টি ফাইল)
+              </span>
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Quota API not connected"
+              className="mt-3 h-2 overflow-hidden rounded-full bg-primary/20"
+            >
+              <div className="h-full w-1/3 animate-pulse rounded-full bg-primary" />
+            </div>
+          </>
+        )}
+        <p className="mt-3 text-sm text-muted-foreground">Quota API not connected</p>
+      </div>
+    </section>
+  );
 }
 
 function Orders({ data, search }: { data: AdminData; search: string }) {
@@ -608,12 +688,7 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
                     {o.address || "ঠিকানা দেওয়া হয়নি — ফোন করে সংগ্রহ করুন।"}
                   </p>
-                  {o.customer_note && (
-                    <div className="mt-3 rounded-md border border-brand/20 bg-brand/5 px-3 py-2">
-                      <p className="text-xs font-medium text-brand">গ্রাহকের নোট</p>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{o.customer_note}</p>
-                    </div>
-                  )}
+                  <OrderNoteEditor order={o} />
                   <p className="mt-2 text-xs text-muted-foreground">
                     {new Date(o.created_at).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka" })}
                   </p>
@@ -707,6 +782,108 @@ function Orders({ data, search }: { data: AdminData; search: string }) {
       )}
       <Feedback error={change.error} success={change.isSuccess} />
     </Section>
+  );
+}
+
+function OrderNoteEditor({ order }: { order: AdminData["orders"][number] }) {
+  const qc = useQueryClient();
+  const saveNote = useServerFn(updateOrderNote);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(order.customer_note);
+  const [displayedNote, setDisplayedNote] = useState(order.customer_note);
+  const [saved, setSaved] = useState(false);
+  useEffect(() => setDisplayedNote(order.customer_note), [order.customer_note]);
+  const change = useMutation({
+    mutationFn: (note: string) => saveNote({ data: { id: order.id, note } }),
+    onMutate: (note) => {
+      const previous = displayedNote;
+      setDisplayedNote(note);
+      return { previous };
+    },
+    onError: (_error, _note, context) => {
+      if (context) setDisplayedNote(context.previous);
+      setSaved(false);
+    },
+    onSuccess: () => {
+      setEditing(false);
+      setSaved(true);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: adminQuery.queryKey }),
+  });
+
+  return (
+    <div className="mt-3 rounded-md border border-brand/20 bg-brand/5 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-medium text-brand">গ্রাহকের নোট</p>
+        {!editing && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              change.reset();
+              setSaved(false);
+              setDraft(order.customer_note);
+              setEditing(true);
+            }}
+          >
+            <Pencil />
+            সম্পাদনা
+          </Button>
+        )}
+      </div>
+      {editing ? (
+        <form
+          className="mt-2 space-y-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            change.mutate(draft);
+          }}
+        >
+          <Label htmlFor={`order-note-${order.id}`}>নোট (সর্বোচ্চ ৩০০ অক্ষর)</Label>
+          <Textarea
+            id={`order-note-${order.id}`}
+            maxLength={300}
+            value={draft}
+            disabled={change.isPending}
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={change.isPending}>
+              {change.isPending ? "সেভ হচ্ছে…" : "Save"}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={change.isPending}
+              onClick={() => {
+                setDraft(order.customer_note);
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+          {change.isError && (
+            <p className="text-sm text-destructive" role="alert">
+              {change.error instanceof Error ? change.error.message : "গ্রাহকের নোট সেভ হয়নি।"}
+            </p>
+          )}
+        </form>
+      ) : (
+        <>
+          <p className="mt-1 whitespace-pre-wrap break-words text-sm">
+            {displayedNote || "কোনো নোট নেই।"}
+          </p>
+          {saved && (
+            <p className="mt-2 text-sm text-brand" role="status">
+              নোট সেভ হয়েছে।
+            </p>
+          )}
+        </>
+      )}
+    </div>
   );
 }
 

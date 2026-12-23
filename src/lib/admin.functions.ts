@@ -3,7 +3,7 @@ import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { GALLERY_NAME_RE, IMAGE_SLOTS, MAX_GALLERY_IMAGES } from "./site";
-import { orderEditSchema } from "./order";
+import { orderEditSchema, orderNoteEditSchema } from "./order";
 import { reviewEditSchema, reviewSchema } from "./reviews";
 import { mediaNameSchema, productSchema, settingsSchema } from "./site-content";
 
@@ -191,6 +191,77 @@ export const editOrder = createServerFn({ method: "POST" })
         message: "এই অর্ডারটি এখন কুরিয়ারে পাঠানো চলছে। একটু পরে আবার চেষ্টা করুন।",
       };
     return { ok: true as const };
+  });
+
+export const updateOrderNote = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d) => orderNoteEditSchema.parse(d))
+  .handler(async ({ context, data }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("orders")
+      .update({ customer_note: data.note })
+      .eq("id", data.id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error("গ্রাহকের নোট সেভ হয়নি।");
+    if (!row) throw new Error("অর্ডারটি পাওয়া যায়নি।");
+    return { ok: true as const };
+  });
+
+export const getStorageUsage = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data: allowed } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (!allowed) throw new Error("অনুমতি নেই।");
+
+    const bucketUsage = async (bucket: "site-images" | "site-videos") => {
+      const pending = [""];
+      let usedBytes = 0;
+      let fileCount = 0;
+      while (pending.length) {
+        const path = pending.pop()!;
+        let offset = 0;
+        while (true) {
+          const { data, error } = await context.supabase.storage.from(bucket).list(path, {
+            limit: 1000,
+            offset,
+            sortBy: { column: "name", order: "asc" },
+          });
+          if (error) throw new Error("স্টোরেজ ফাইলের তালিকা পাওয়া যায়নি।");
+          for (const entry of data) {
+            if (entry.id === null) {
+              pending.push(path ? `${path}/${entry.name}` : entry.name);
+            } else {
+              const size = entry.metadata?.size;
+              if (typeof size !== "number" || !Number.isFinite(size) || size < 0)
+                throw new Error("স্টোরেজ ফাইলের আকার পাওয়া যায়নি।");
+              usedBytes += size;
+              fileCount += 1;
+            }
+          }
+          if (data.length < 1000) break;
+          offset += data.length;
+        }
+      }
+      return { usedBytes, fileCount };
+    };
+    const [images, videos] = await Promise.all([
+      bucketUsage("site-images"),
+      bucketUsage("site-videos"),
+    ]);
+    return {
+      usedBytes: images.usedBytes + videos.usedBytes,
+      fileCount: images.fileCount + videos.fileCount,
+    };
   });
 
 export const saveSiteSettings = createServerFn({ method: "POST" })
@@ -533,7 +604,9 @@ export const deleteReview = createServerFn({ method: "POST" })
     if (error) throw new Error("রিভিউ মুছে ফেলা যায়নি।");
     if (row) {
       // The review is already gone from the page; leftover files are unreachable without its row.
-      const images = [row.kind === "photo" ? row.media_path : "", row.thumbnail_path].filter(Boolean);
+      const images = [row.kind === "photo" ? row.media_path : "", row.thumbnail_path].filter(
+        Boolean,
+      );
       if (images.length) await context.supabase.storage.from("site-images").remove(images);
       if (row.kind === "video" && row.media_path)
         await context.supabase.storage.from("site-videos").remove([row.media_path]);

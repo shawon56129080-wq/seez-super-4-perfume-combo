@@ -11,7 +11,11 @@ export function toBnDigits(value: number | string): string {
 }
 
 /** A custom amount is the whole order total; otherwise charge the combo price per box. */
-export function orderTotal(quantity: number, priceTaka: number, customTotalTaka: number | null = null): number {
+export function orderTotal(
+  quantity: number,
+  priceTaka: number,
+  customTotalTaka: number | null = null,
+): number {
   return customTotalTaka ?? priceTaka * quantity;
 }
 
@@ -62,4 +66,9 @@ export const orderEditSchema = z.object({
     }),
   address: z.string().trim().min(8, "সম্পূর্ণ ঠিকানা লিখুন").max(300),
   totalTaka: z.number().int().min(0).max(MAX_ORDER_TOTAL),
+});
+
+export const orderNoteEditSchema = z.object({
+  id: z.string().uuid(),
+  note: z.string().trim().max(300, "নোট ৩০০ অক্ষরের মধ্যে লিখুন"),
 });
