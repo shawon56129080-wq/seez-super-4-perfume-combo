@@ -1,13 +1,29 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizePhone, orderEditSchema, orderSchema, orderTotal } from "@/lib/order";
+import {
+  normalizePhone,
+  orderEditSchema,
+  orderNoteEditSchema,
+  orderSchema,
+  orderTotal,
+} from "@/lib/order";
 import { DEFAULT_PRICE_TAKA, parseImages } from "@/lib/site";
 
 describe("order rules", () => {
-  const input = { name: "রহিম", phone: "01712345678", address: "বাড়ি ১২, ধানমন্ডি, ঢাকা", quantity: 1 };
+  const input = {
+    name: "রহিম",
+    phone: "01712345678",
+    address: "বাড়ি ১২, ধানমন্ডি, ঢাকা",
+    quantity: 1,
+  };
   it("accepts just a valid phone and defaults to one box with empty optional fields", () => {
     expect(orderSchema.parse({ phone: "01712345678" })).toEqual({
-      phone: "01712345678", name: "", address: "", note: "", quantity: 1, customTotalTaka: null,
+      phone: "01712345678",
+      name: "",
+      address: "",
+      note: "",
+      quantity: 1,
+      customTotalTaka: null,
     });
   });
   it("allows blank or short name and address without preventing an order", () => {
@@ -23,8 +39,9 @@ describe("order rules", () => {
     expect(orderSchema.parse(input).note).toBe("");
   });
   it("keeps the customer's note and trims surrounding whitespace", () => {
-    expect(orderSchema.parse({ ...input, note: "  বিকেলে ফোন করবেন\nগেটের সামনে আসবেন  " }).note)
-      .toBe("বিকেলে ফোন করবেন\nগেটের সামনে আসবেন");
+    expect(
+      orderSchema.parse({ ...input, note: "  বিকেলে ফোন করবেন\nগেটের সামনে আসবেন  " }).note,
+    ).toBe("বিকেলে ফোন করবেন\nগেটের সামনে আসবেন");
   });
   it("accepts a short note and rejects more than 300 characters", () => {
     expect(orderSchema.safeParse({ ...input, note: "ক".repeat(300) }).success).toBe(true);
@@ -84,9 +101,25 @@ describe("owner order corrections", () => {
     expect(parsed.phone).toBe("01712345678");
     expect(parsed.totalTaka).toBe(750);
   });
+
   it("rejects a wrong phone number, a negative amount and a too-short address", () => {
     expect(orderEditSchema.safeParse({ ...edit, phone: "12345" }).success).toBe(false);
     expect(orderEditSchema.safeParse({ ...edit, totalTaka: -1 }).success).toBe(false);
     expect(orderEditSchema.safeParse({ ...edit, address: "ঢাকা" }).success).toBe(false);
+  });
+});
+
+describe("owner order note corrections", () => {
+  const note = {
+    id: "3f2a9c1e-0000-4000-8000-000000000000",
+    note: "  বিকেলে ফোন করবেন  ",
+  };
+  it("trims a saved note and allows clearing it", () => {
+    expect(orderNoteEditSchema.parse(note).note).toBe("বিকেলে ফোন করবেন");
+    expect(orderNoteEditSchema.parse({ ...note, note: "   " }).note).toBe("");
+  });
+  it("rejects malformed order ids and notes over 300 characters", () => {
+    expect(orderNoteEditSchema.safeParse({ ...note, id: "bad-id" }).success).toBe(false);
+    expect(orderNoteEditSchema.safeParse({ ...note, note: "ক".repeat(301) }).success).toBe(false);
   });
 });
