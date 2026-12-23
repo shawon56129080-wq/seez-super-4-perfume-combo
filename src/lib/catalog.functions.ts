@@ -25,7 +25,10 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
   ]);
   if (products.error || categories.error || videos.error || reviews.error)
     throw new Error("পণ্যের তালিকা লোড হয়নি।");
-  return { products: products.data, categories: categories.data, videos: videos.data,
+  return {
+    products: products.data,
+    categories: categories.data,
+    videos: videos.data,
     reviews: reviews.data,
   };
 });

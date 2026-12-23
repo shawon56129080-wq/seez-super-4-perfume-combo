@@ -40,7 +40,11 @@ const textFields = {
 };
 
 export const reviewSchema = z.discriminatedUnion("source", [
-  z.object({ source: z.literal("photo"), media_path: z.string().regex(REVIEW_PHOTO_RE), ...textFields }),
+  z.object({
+    source: z.literal("photo"),
+    media_path: z.string().regex(REVIEW_PHOTO_RE),
+    ...textFields,
+  }),
   z.object({
     source: z.literal("video-file"),
     media_path: z.string().regex(REVIEW_VIDEO_RE),

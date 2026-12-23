@@ -4,7 +4,8 @@ import { reviewEmbedUrl, reviewSchema } from "@/lib/reviews";
 
 describe("customer review rules", () => {
   it("turns YouTube links into the privacy-friendly player", () => {
-    const player = "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0";
+    const player =
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0";
     expect(reviewEmbedUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ")).toBe(player);
     expect(reviewEmbedUrl("https://youtu.be/dQw4w9WgXcQ?si=abc")).toBe(player);
     expect(reviewEmbedUrl("https://youtube.com/shorts/dQw4w9WgXcQ")).toBe(player);
@@ -29,12 +30,14 @@ describe("customer review rules", () => {
   });
 
   it("accepts a photo review without a name or text, and only review uploads", () => {
-    expect(reviewSchema.parse({ source: "photo", media_path: "review-1765675200000.jpg" })).toEqual({
-      source: "photo",
-      media_path: "review-1765675200000.jpg",
-      customer_name: "",
-      caption: "",
-    });
+    expect(reviewSchema.parse({ source: "photo", media_path: "review-1765675200000.jpg" })).toEqual(
+      {
+        source: "photo",
+        media_path: "review-1765675200000.jpg",
+        customer_name: "",
+        caption: "",
+      },
+    );
     expect(
       reviewSchema.safeParse({ source: "photo", media_path: "combo-1765675200000.jpg" }).success,
     ).toBe(false);

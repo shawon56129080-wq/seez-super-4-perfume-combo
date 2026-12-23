@@ -30,6 +30,8 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Stay in sync**: every change made in Lovable is committed straight to this repository.
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
+The `shawon56129080-wq/seez-super-4-combo-landing-page-` repository is a separate Next.js storefront. Its changes do not automatically sync to this Lovable-connected repository or publish through this project's Lovable connection; updates to each codebase must be made and reviewed independently.
+
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
