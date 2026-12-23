@@ -31,6 +31,9 @@ const title = (priceTaka: number) =>
   `SEEZ Super 4 Combo — ৪টি প্রিমিয়াম পারফিউম মাত্র ${toBnDigits(priceTaka)} টাকায়`;
 const DESCRIPTION =
   "এক বক্সে ৪টি ভিন্ন প্রিমিয়াম পারফিউম (প্রতিটি ১০ml), সাথে ফ্রি সারপ্রাইজ গিফট। সারা বাংলাদেশে সম্পূর্ণ ফ্রি ডেলিভারি।";
+const OG_DESCRIPTION = "৪টি প্রিমিয়াম পারফিউম মাত্র ৭৯৯ টাকায়। Cash on Delivery ও ফ্রি ডেলিভারি।";
+const SITE_URL = "https://seezperfume.shop/";
+const OG_IMAGE_URL = "https://seezperfume.shop/og-image.jpg";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -54,12 +57,16 @@ export const Route = createFileRoute("/")({
         { title: TITLE },
         { name: "description", content: DESCRIPTION },
         { property: "og:title", content: TITLE },
-        { property: "og:description", content: DESCRIPTION },
-        { property: "og:type", content: "product" },
-        { property: "og:url", content: "/" },
+        { property: "og:description", content: OG_DESCRIPTION },
+        { property: "og:type", content: "website" },
+        { property: "og:url", content: SITE_URL },
+        { property: "og:image", content: OG_IMAGE_URL },
+        { property: "og:image:width", content: "1200" },
+        { property: "og:image:height", content: "630" },
         { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:image", content: OG_IMAGE_URL },
       ],
-      links: [{ rel: "canonical", href: "/" }],
+      links: [{ rel: "canonical", href: SITE_URL }],
     };
   },
 });
